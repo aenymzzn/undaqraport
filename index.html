@@ -401,13 +401,6 @@
                 </div>
               </div>
 
-              <div>
-                <label class="block text-[11px] font-semibold text-gray-600 mb-1">
-                  Gemini API Key <span class="font-normal text-gray-400">(Opsional — biarkan kosong jika lingkungan sudah menyediakan kunci otomatis)</span>
-                </label>
-                <input type="password" id="gemini-api-key-input" oninput="saveGeminiKey(this.value)" placeholder="AIzaSy... (opsional)" class="w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded-lg outline-none focus:border-olive-600" />
-              </div>
-
               <div class="flex flex-wrap items-center gap-2 pt-1">
                 <button type="button" id="btn-run-photo-ocr" onclick="extractScoresFromPhoto()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-olive-600 hover:bg-olive-700 text-white shadow-xs transition">
                   <span>✨ Baca Foto &amp; Masukkan Nilai Otomatis</span>
@@ -418,7 +411,7 @@
               </div>
 
               <p id="photo-ocr-status" class="text-[11px] text-gray-500 leading-relaxed">
-                Tips: Pastikan tulisan nama dan angka nilai di dalam kurung seperti <code>A (96)</code> terlihat jelas agar pembacaan otomatis akurat.
+                Tips: Pastikan tulisan nama dan angka nilai di dalam kurung seperti <code>A (96)</code> terlihat jelas (mendukung foto miring/landscape maupun potrait).
               </p>
             </div>
           </div>
@@ -596,9 +589,9 @@
     // 1. KONSTANTA, STATE GLOBAL & DATA AWAL KELAS 3A (3 AROFAH)
     // =========================================================================
     const STORAGE_KEY = 'undaq_rapor_kls3_state_v4';
-    const GEMINI_KEY_STORAGE = 'undaq_gemini_api_key_v1';
     const FEEDBACK_EMAIL_STORAGE = 'undaq_feedback_target_email_v1';
     const DEFAULT_FEEDBACK_EMAIL = 'dwi300389@gmail.com';
+    const apiKey = "";
     const defaultApiKey = '';
 
     const DEFAULT_SURAT_LIST = [
@@ -998,35 +991,51 @@
       document.getElementById('bulk-paste-box').classList.toggle('hidden');
     }
 
-    function saveGeminiKey(val) {
-      try {
-        localStorage.setItem(GEMINI_KEY_STORAGE, (val || '').trim());
-      } catch (e) { /* abaikan */ }
-    }
-
-    function loadGeminiKey() {
-      try {
-        const saved = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
-        const inp = document.getElementById('gemini-api-key-input');
-        if (inp && saved) inp.value = saved;
-      } catch (e) { /* abaikan */ }
-    }
-
     function handleScorePhotoSelect(event) {
       const file = event.target.files[0];
       if (!file) return;
-      selectedPhotoMimeType = file.type || 'image/jpeg';
       document.getElementById('photo-file-name').textContent = file.name;
       document.getElementById('btn-clear-photo').classList.remove('hidden');
 
       const reader = new FileReader();
       reader.onload = (e) => {
-        const dataUrl = e.target.result;
-        selectedPhotoBase64 = dataUrl.split(',')[1] || '';
-        const prevImg = document.getElementById('score-photo-preview');
-        prevImg.src = dataUrl;
-        prevImg.classList.remove('hidden');
-        document.getElementById('photo-upload-placeholder').classList.add('hidden');
+        const rawDataUrl = e.target.result;
+        const img = new Image();
+        img.onload = () => {
+          // Kompres & normalkan orientasi foto ke JPEG maksimal 1600px agar cepat & akurat dibaca Vision AI
+          const maxDim = 1600;
+          let targetW = img.width;
+          let targetH = img.height;
+          if (targetW > maxDim || targetH > maxDim) {
+            const ratio = Math.min(maxDim / targetW, maxDim / targetH);
+            targetW = Math.round(targetW * ratio);
+            targetH = Math.round(targetH * ratio);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = targetW;
+          canvas.height = targetH;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, targetW, targetH);
+
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.88);
+          selectedPhotoMimeType = 'image/jpeg';
+          selectedPhotoBase64 = compressedDataUrl.split(',')[1] || '';
+
+          const prevImg = document.getElementById('score-photo-preview');
+          prevImg.src = compressedDataUrl;
+          prevImg.classList.remove('hidden');
+          document.getElementById('photo-upload-placeholder').classList.add('hidden');
+          document.getElementById('photo-ocr-status').textContent = 'Foto siap! Klik tombol "Baca Foto & Masukkan Nilai Otomatis" untuk mulai memindai.';
+        };
+        img.onerror = () => {
+          selectedPhotoMimeType = file.type || 'image/jpeg';
+          selectedPhotoBase64 = rawDataUrl.split(',')[1] || '';
+          const prevImg = document.getElementById('score-photo-preview');
+          prevImg.src = rawDataUrl;
+          prevImg.classList.remove('hidden');
+          document.getElementById('photo-upload-placeholder').classList.add('hidden');
+        };
+        img.src = rawDataUrl;
       };
       reader.readAsDataURL(file);
     }
@@ -1038,6 +1047,37 @@
       document.getElementById('photo-upload-placeholder').classList.remove('hidden');
       document.getElementById('photo-file-name').textContent = 'Belum ada foto dipilih';
       document.getElementById('btn-clear-photo').classList.add('hidden');
+      document.getElementById('photo-ocr-status').textContent = 'Tips: Pastikan tulisan nama dan angka nilai di dalam kurung seperti A (96) terlihat jelas.';
+    }
+
+    async function fetchGeminiWithRetry(payload, maxRetries = 4) {
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (response.ok) {
+            return await response.json();
+          }
+          if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+            await new Promise(res => setTimeout(res, delay));
+            delay *= 2;
+            continue;
+          }
+          throw new Error(`Status ${response.status}`);
+        } catch (err) {
+          if (attempt < maxRetries) {
+            await new Promise(res => setTimeout(res, delay));
+            delay *= 2;
+            continue;
+          }
+          throw err;
+        }
+      }
     }
 
     async function extractScoresFromPhoto() {
@@ -1046,46 +1086,63 @@
         return;
       }
 
-      const userKey = (document.getElementById('gemini-api-key-input').value || '').trim();
-      const apiKey = userKey || defaultApiKey;
-      if (!apiKey) {
-        showToast('Masukkan Gemini API Key terlebih dahulu untuk memindai foto, atau gunakan tombol Muat Data Lengkap Kelas 3A.', 'warning');
-        document.getElementById('gemini-api-key-input').focus();
-        return;
-      }
-
       const btn = document.getElementById('btn-run-photo-ocr');
       const statusEl = document.getElementById('photo-ocr-status');
       const prevBtnHtml = btn.innerHTML;
       btn.disabled = true;
       btn.textContent = '⏳ Membaca Foto Nilai...';
-      statusEl.textContent = 'Sedang mengenali tulisan tangan nama siswa dan angka nilai pada foto...';
+      statusEl.textContent = 'Sedang mengenali tulisan tangan nama siswa dan angka nilai pada foto (termasuk jika posisi foto miring)...';
 
-      const surahNames = appState.suratList.map(s => s.nama).join(', ');
-      const promptText = `Ekstrak daftar nama siswa, kelompok (jika ada, misal "Kelompok 1" atau "Kelompok 2"), dan nilai angka untuk tiap surat (${surahNames}) dari foto lembar penilaian munaqosyah ini. Kembalikan HANYA JSON valid berbentuk array objek: [{"nama": "Nama Siswa", "group": "Kelompok 1", "scores": [96, 90, 88]}]. Jika nilai kosong/belum diisi pada foto, isi null pada array scores.`;
+      const surahNames = appState.suratList.map((s, idx) => `${idx + 1}. ${s.nama}`).join(', ');
+      const promptText = `Perhatikan foto lembar penilaian ujian munaqosyah ini dengan teliti (jika gambar miring 90 derajat, baca sesuai orientasi teksnya).
+Ekstrak SEMUA baris siswa yang ada pada foto (baik dari tabel Kelompok 1 maupun Kelompok 2).
+Untuk setiap siswa, ambil:
+- "nama": nama lengkap siswa sesuai tabel
+- "group": nama kelompoknya (misal "Kelompok 1" atau "Kelompok 2", jika tidak tertulis isi "Kelompok 1")
+- "scores": array berisi angka nilai untuk urutan surat berikut: [${surahNames}]. Contoh: jika tertulis "A (96)" atau "96", ambil angka 96. Jika kolom nilai surat pada baris siswa tersebut kosong/belum diisi tulisan tangan, isi null.
+
+Kembalikan HANYA data terstruktur sesuai skema JSON.`;
+
+      const payload = {
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              { text: promptText },
+              {
+                inlineData: {
+                  mimeType: selectedPhotoMimeType,
+                  data: selectedPhotoBase64
+                }
+              }
+            ]
+          }
+        ],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                nama: { type: 'STRING' },
+                group: { type: 'STRING' },
+                scores: {
+                  type: 'ARRAY',
+                  items: { type: 'NUMBER', nullable: true }
+                }
+              },
+              required: ['nama', 'group', 'scores']
+            }
+          }
+        }
+      };
 
       try {
-        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{
-              parts: [
-                { text: promptText },
-                { inlineData: { mimeType: selectedPhotoMimeType, data: selectedPhotoBase64 } }
-              ]
-            }],
-            generationConfig: { responseMimeType: 'application/json' }
-          })
-        });
-
-        if (!resp.ok) {
-          throw new Error(`HTTP ${resp.status}`);
-        }
-
-        const result = await resp.json();
+        const result = await fetchGeminiWithRetry(payload);
         const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
-        const extracted = JSON.parse(rawJson);
+        const cleanJson = rawJson.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+        const extracted = JSON.parse(cleanJson);
 
         if (!Array.isArray(extracted) || extracted.length === 0) {
           throw new Error('Tidak ada baris siswa terbaca dari foto.');
@@ -1097,12 +1154,13 @@
         const mapped = extracted.map((item, idx) => {
           const scoresObj = {};
           appState.suratList.forEach((s, sIdx) => {
-            const val = Array.isArray(item.scores) ? item.scores[sIdx] : '';
-            scoresObj[s.key] = (val !== null && val !== undefined && val !== '') ? Number(val) : '';
+            const val = Array.isArray(item.scores) ? item.scores[sIdx] : null;
+            scoresObj[s.key] = (val !== null && val !== undefined && !isNaN(Number(val))) ? Number(val) : '';
           });
+          const detectedGroup = (item.group || '').toLowerCase().includes('2') ? 'Kelompok 2' : 'Kelompok 1';
           return {
             id: 'ocr_' + Date.now() + '_' + idx,
-            group: targetGroup !== 'AUTO' ? targetGroup : (item.group || 'Kelompok 1'),
+            group: targetGroup !== 'AUTO' ? targetGroup : detectedGroup,
             nama: (item.nama || '').trim(),
             scores: scoresObj
           };
@@ -1125,15 +1183,18 @@
           });
         }
 
+        if (appState.students.length > 0 && !appState.students.some(s => s.id === appState.selectedStudentId)) {
+          appState.selectedStudentId = appState.students[0].id;
+        }
+
         saveStateToStorage();
         renderStudentsTable();
         renderA4Preview();
-        statusEl.textContent = `Berhasil membaca ${mapped.length} data siswa dari foto!`;
-        showToast(`Berhasil mengekstrak ${mapped.length} siswa dari foto!`, 'success');
+        statusEl.textContent = `Selesai! Berhasil membaca ${mapped.length} data siswa dari foto dan memasukkannya ke tabel.`;
+        showToast(`Berhasil membaca ${mapped.length} data siswa dari foto!`, 'success');
       } catch (err) {
-        console.error(err);
-        statusEl.textContent = 'Gagal membaca foto secara otomatis. Periksa API Key atau pastikan foto cukup terang dan jelas.';
-        showToast('Gagal memindai foto nilai. Coba periksa API Key atau pencahayaan foto.', 'error');
+        statusEl.textContent = 'Gagal membaca foto secara otomatis. Pastikan foto terang dan tulisan angka nilai terlihat jelas, lalu coba lagi.';
+        showToast('Gagal memindai foto nilai. Pastikan gambar jelas lalu coba kembali.', 'error');
       } finally {
         btn.disabled = false;
         btn.innerHTML = prevBtnHtml;
@@ -2280,7 +2341,6 @@
     // 10. INISIALISASI APLIKASI
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
-      loadGeminiKey();
       loadFeedbackTargetEmail();
       loadStateFromStorage();
       syncMetaToInputs();
