@@ -1070,12 +1070,17 @@
       document.getElementById('photo-upload-placeholder').classList.remove('hidden');
       document.getElementById('photo-file-name').textContent = 'Belum ada foto dipilih';
       document.getElementById('btn-clear-photo').classList.add('hidden');
-      document.getElementById('photo-ocr-status').textContent = 'Tips: Pastikan tulisan nama dan angka nilai di dalam kurung seperti A (96) terlihat jelas.';
+      document.getElementById('photo-ocr-status').textContent = 'Tips: Pastikan tulisan nama dan angka nilai di dalam kurung seperti A (96) terlihat jelas (mendukung foto miring/landscape maupun potrait).';
     }
 
     function saveUserApiKey(val) {
+      const cleanKey = (val || '').trim();
       try {
-        localStorage.setItem(GEMINI_API_KEY_STORAGE, (val || '').trim());
+        if (cleanKey) {
+          localStorage.setItem(GEMINI_API_KEY_STORAGE, cleanKey);
+        } else {
+          localStorage.removeItem(GEMINI_API_KEY_STORAGE);
+        }
       } catch (e) { /* abaikan */ }
     }
 
@@ -1085,12 +1090,6 @@
         const inp = document.getElementById('gemini-api-key-input');
         if (inp && saved) inp.value = saved;
       } catch (e) { /* abaikan */ }
-    }
-
-    function getActiveGeminiApiKey() {
-      const inp = document.getElementById('gemini-api-key-input');
-      const userKey = inp ? inp.value.trim() : '';
-      return userKey || apiKey || defaultApiKey || '';
     }
 
     function toggleApiKeyVisibility() {
@@ -1106,37 +1105,84 @@
       }
     }
 
-    async function fetchGeminiWithRetry(payload, maxRetries = 4) {
+    function getActiveGeminiApiKey() {
+      const inp = document.getElementById('gemini-api-key-input');
+      const typed = inp ? inp.value.trim() : '';
+      if (typed) return typed;
+      try {
+        const saved = localStorage.getItem(GEMINI_API_KEY_STORAGE);
+        if (saved && saved.trim()) return saved.trim();
+      } catch (e) { /* abaikan */ }
+      return (typeof apiKey !== 'undefined' && apiKey) ? apiKey : defaultApiKey;
+    }
+
+    async function fetchGeminiWithRetry(payload, maxRetries = 3) {
       const activeKey = getActiveGeminiApiKey();
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(activeKey)}`;
-      let delay = 1000;
-      for (let attempt = 0; attempt <= maxRetries; attempt++) {
-        try {
-          const response = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          if (response.ok) {
-            return await response.json();
+      // Daftar model terbaru dengan fallback otomatis untuk API Key baru maupun lama
+      const candidateModels = [
+        'gemini-3.5-flash-lite',
+        'gemini-3.5-flash',
+        'gemini-2.5-flash'
+      ];
+
+      let lastError = new Error('Gagal terhubung ke layanan Gemini API.');
+
+      for (const modelName of candidateModels) {
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(activeKey)}`;
+        let delay = 1000;
+
+        for (let attempt = 0; attempt <= maxRetries; attempt++) {
+          try {
+            const response = await fetch(apiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+              return await response.json();
+            }
+
+            const errBody = await response.json().catch(() => ({}));
+            const errMsg = errBody?.error?.message || `Status ${response.status}`;
+            lastError = new Error(errMsg);
+
+            // Jika model sudah deprecated / tidak tersedia (404/400), langsung lanjut ke model berikutnya
+            if (
+              response.status === 404 ||
+              errMsg.toLowerCase().includes('no longer available') ||
+              errMsg.toLowerCase().includes('not found')
+            ) {
+              break;
+            }
+
+            // Jika API Key tidak valid, hentikan segera
+            if (errMsg.toLowerCase().includes('api key')) {
+              throw lastError;
+            }
+
+            if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+              await new Promise(res => setTimeout(res, delay));
+              delay *= 2;
+              continue;
+            }
+
+            break;
+          } catch (err) {
+            lastError = err;
+            if (String(err.message || '').toLowerCase().includes('api key')) {
+              throw err;
+            }
+            if (attempt < maxRetries) {
+              await new Promise(res => setTimeout(res, delay));
+              delay *= 2;
+              continue;
+            }
           }
-          const errBody = await response.json().catch(() => ({}));
-          const errMsg = errBody?.error?.message || `Status ${response.status}`;
-          if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
-            await new Promise(res => setTimeout(res, delay));
-            delay *= 2;
-            continue;
-          }
-          throw new Error(errMsg);
-        } catch (err) {
-          if (attempt < maxRetries && !String(err.message || '').toLowerCase().includes('api key')) {
-            await new Promise(res => setTimeout(res, delay));
-            delay *= 2;
-            continue;
-          }
-          throw err;
         }
       }
+
+      throw lastError;
     }
 
     async function extractScoresFromPhoto() {
