@@ -1722,13 +1722,13 @@ Kembalikan HANYA data terstruktur sesuai skema JSON.`;
                 <td style="width: 62%; vertical-align: top;">
                   <div>Mengetahui,</div>
                   <div>Kepala Sekolah</div>
-                  <div style="height: 26mm;"></div>
+                  <div style="height: 28mm;"></div>
                   <div>${escapeHtml(appState.meta.kepsek || '')}</div>
                 </td>
                 <td style="width: 38%; vertical-align: top;">
                   <div>&nbsp;</div>
                   <div>Guru PAQ</div>
-                  <div style="height: 26mm;"></div>
+                  <div style="height: 28mm;"></div>
                   <div>${escapeHtml(appState.meta.guru || '')}</div>
                 </td>
               </tr>
@@ -1840,6 +1840,14 @@ Kembalikan HANYA data terstruktur sesuai skema JSON.`;
       return map;
     }
 
+    function getExportableStudentsList() {
+      const withName = appState.students.filter(s => (s.nama || '').trim() !== '');
+      if (withName.length > 0) return withName;
+      return appState.students.filter(s =>
+        s.scores && Object.values(s.scores).some(v => v !== '' && v !== null && v !== undefined)
+      );
+    }
+
     // Merender Logo UNDAQ (SVG bawaan atau gambar kustom unggahan) menjadi PNG resolusi tinggi
     // agar tampil 100% identik di dalam dokumen Microsoft Word (.docx)
     async function getUndaqLogoPngBytes() {
@@ -1895,290 +1903,107 @@ Kembalikan HANYA data terstruktur sesuai skema JSON.`;
 
     function buildLogoDrawingXml(hasLogoImage, docPrId) {
       if (!hasLogoImage) {
-        return `
-          <w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr>
-            <w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:b/><w:color w:val="2E3192"/><w:sz w:val="44"/></w:rPr><w:t>UN</w:t></w:r>
-            <w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:b/><w:color w:val="009846"/><w:sz w:val="44"/></w:rPr><w:t>DAQ</w:t></w:r>
-          </w:p>
-          <w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr>
-            <w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:b/><w:color w:val="2E3192"/><w:sz w:val="13"/></w:rPr><w:t>UNIT DAKWAH DAN AL-QUR'AN</w:t></w:r>
-          </w:p>
-        `;
+        return `<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:b/><w:color w:val="2E3192"/><w:sz w:val="44"/></w:rPr><w:t>UN</w:t></w:r><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:b/><w:color w:val="009846"/><w:sz w:val="44"/></w:rPr><w:t>DAQ</w:t></w:r></w:p><w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:b/><w:color w:val="2E3192"/><w:sz w:val="13"/></w:rPr><w:t>UNIT DAKWAH DAN AL-QUR'AN</w:t></w:r></w:p>`;
       }
-      // 55.6mm x 15.1mm dalam satuan EMU (1 mm = 36000 EMU)
       const cx = 2001600;
       const cy = 543600;
-      return `
-        <w:p>
-          <w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>
-          <w:r>
-            <w:drawing>
-              <wp:inline distT="0" distB="0" distL="0" distR="0"
-                xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
-                <wp:extent cx="${cx}" cy="${cy}"/>
-                <wp:effectExtent l="0" t="0" r="0" b="0"/>
-                <wp:docPr id="${docPrId}" name="Logo UNDAQ ${docPrId}"/>
-                <wp:cNvGraphicFramePr>
-                  <a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/>
-                </wp:cNvGraphicFramePr>
-                <a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
-                  <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
-                    <pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
-                      <pic:nvPicPr>
-                        <pic:cNvPr id="${docPrId}" name="logo_undaq.png"/>
-                        <pic:cNvPicPr/>
-                      </pic:nvPicPr>
-                      <pic:blipFill>
-                        <a:blip r:embed="rIdLogo"/>
-                        <a:stretch><a:fillRect/></a:stretch>
-                      </pic:blipFill>
-                      <pic:spPr>
-                        <a:xfrm>
-                          <a:off x="0" y="0"/>
-                          <a:ext cx="${cx}" cy="${cy}"/>
-                        </a:xfrm>
-                        <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
-                      </pic:spPr>
-                    </pic:pic>
-                  </a:graphicData>
-                </a:graphic>
-              </wp:inline>
-            </w:drawing>
-          </w:r>
-        </w:p>
-      `;
+      return `<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="${docPrId}" name="LogoUNDAQ${docPrId}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${docPrId}" name="logo_undaq.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
     }
 
     function buildStudentBodyInnerXml(student, isLastStudent, hasLogoImage = true, studentIndex = 0) {
       const rowsXml = appState.suratList.map((s, idx) => {
         const rawScore = student.scores ? student.scores[s.key] : null;
         const evalObj = evaluateSurahGrade(rawScore, s.nama);
-        return `
-          <w:tr>
-            <w:trPr><w:cantSplit/><w:trHeight w:val="650" w:hRule="atLeast"/></w:trPr>
-            <w:tc>
-              <w:tcPr><w:tcW w:w="607" w:type="dxa"/><w:vAlign w:val="center"/><w:tcMar><w:top w:w="100" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tcMar></w:tcPr>
-              <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:t>${idx + 1}</w:t></w:r></w:p>
-            </w:tc>
-            <w:tc>
-              <w:tcPr><w:tcW w:w="2835" w:type="dxa"/><w:vAlign w:val="center"/><w:tcMar><w:top w:w="100" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:left w:w="140" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tcMar></w:tcPr>
-              <w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:t>${escapeXml(s.nama)}</w:t></w:r></w:p>
-            </w:tc>
-            <w:tc>
-              <w:tcPr><w:tcW w:w="2421" w:type="dxa"/><w:vAlign w:val="center"/><w:tcMar><w:top w:w="100" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tcMar></w:tcPr>
-              <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:t>${escapeXml(evalObj.interval)}</w:t></w:r></w:p>
-            </w:tc>
-            <w:tc>
-              <w:tcPr><w:tcW w:w="4603" w:type="dxa"/><w:vAlign w:val="center"/><w:tcMar><w:top w:w="100" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:left w:w="140" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tcMar></w:tcPr>
-              <w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="280" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="23"/><w:szCs w:val="23"/></w:rPr><w:t>${escapeXml(evalObj.keterangan)}</w:t></w:r></w:p>
-            </w:tc>
-          </w:tr>
-        `;
+        const namaSuratText = s.nama || '';
+        const intervalText = evalObj.interval || '';
+        const keteranganText = evalObj.keterangan || '';
+        return `<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="650" w:hRule="atLeast"/></w:trPr><w:tc><w:tcPr><w:tcW w:w="607" w:type="dxa"/><w:tcMar><w:top w:w="100" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tcMar><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:t>${idx + 1}</w:t></w:r></w:p></w:tc><w:tc><w:tcPr><w:tcW w:w="2835" w:type="dxa"/><w:tcMar><w:top w:w="100" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:left w:w="140" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tcMar><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:t xml:space="preserve">${escapeXml(namaSuratText)}</w:t></w:r></w:p></w:tc><w:tc><w:tcPr><w:tcW w:w="2421" w:type="dxa"/><w:tcMar><w:top w:w="100" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tcMar><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:t xml:space="preserve">${escapeXml(intervalText)}</w:t></w:r></w:p></w:tc><w:tc><w:tcPr><w:tcW w:w="4603" w:type="dxa"/><w:tcMar><w:top w:w="100" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:left w:w="140" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tcMar><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="280" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="23"/><w:szCs w:val="23"/></w:rPr><w:t xml:space="preserve">${escapeXml(keteranganText)}</w:t></w:r></w:p></w:tc></w:tr>`;
       }).join('');
 
-      // Hitung jarak spasi dinamis sebelum tanda tangan agar posisi tanda tangan di halaman A4 persis seperti pratinjau
       const estSurahCount = Math.max(1, appState.suratList.length);
       const dynamicSpacerBeforeSign = estSurahCount <= 3 ? 2100 : (estSurahCount <= 6 ? 900 : 360);
+      const pageBreakXml = isLastStudent ? '' : `<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:br w:type="page"/></w:r></w:p>`;
+      const logoDocPrId = studentIndex + 1;
+      const namaSiswaText = student.nama || '';
+      const kelasText = appState.meta.kelas || '';
+      const semesterText = appState.meta.semester || '';
+      const kepsekText = appState.meta.kepsek || '';
+      const guruText = appState.meta.guru || '';
 
-      const pageBreakXml = isLastStudent ? '' : `
-        <w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:br w:type="page"/></w:r></w:p>
-      `;
-
-      return `
-        <!-- Kop Surat UNDAQ 100% Identik Pratinjau -->
-        <w:tbl>
-          <w:tblPr>
-            <w:tblW w:w="10466" w:type="dxa"/>
-            <w:tblLayout w:type="fixed"/>
-            <w:tblBorders>
-              <w:top w:val="none"/><w:left w:val="none"/><w:right w:val="none"/><w:insideH w:val="none"/><w:insideV w:val="none"/>
-              <w:bottom w:val="single" w:sz="12" w:space="0" w:color="000000"/>
-            </w:tblBorders>
-          </w:tblPr>
-          <w:tblGrid>
-            <w:gridCol w:w="3260"/>
-            <w:gridCol w:w="7206"/>
-          </w:tblGrid>
-          <w:tr>
-            <w:tc>
-              <w:tcPr><w:tcW w:w="3260" w:type="dxa"/><w:vAlign w:val="center"/><w:tcMar><w:top w:w="0" w:type="dxa"/><w:bottom w:w="140" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tcMar></w:tcPr>
-              ${buildLogoDrawingXml(hasLogoImage, studentIndex + 1)}
-            </w:tc>
-            <w:tc>
-              <w:tcPr><w:tcW w:w="7206" w:type="dxa"/><w:vAlign w:val="center"/><w:tcMar><w:top w:w="0" w:type="dxa"/><w:bottom w:w="140" w:type="dxa"/><w:left w:w="40" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tcMar></w:tcPr>
-              <w:p><w:pPr><w:spacing w:before="0" w:after="20" w:line="250" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:color w:val="000000"/><w:sz w:val="42"/><w:szCs w:val="42"/></w:rPr><w:t>UNIT DAKWAH DAN AL QUR'AN</w:t></w:r></w:p>
-              <w:p><w:pPr><w:spacing w:before="0" w:after="30" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:color w:val="2E74B5"/><w:sz w:val="35"/><w:szCs w:val="35"/></w:rPr><w:t>SD ISLAM AL AZHAR 40 YPKS CILEGON</w:t></w:r></w:p>
-              <w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:color w:val="000000"/><w:sz w:val="23"/><w:szCs w:val="23"/></w:rPr><w:t>JL. KH. Yasin Beji No.51 Komp. PT. Krakatau Steel Cilegon</w:t></w:r></w:p>
-            </w:tc>
-          </w:tr>
-        </w:tbl>
-
-        <!-- Identitas Siswa (Tanpa Border, Sejajar Titik Dua) -->
-        <w:p><w:pPr><w:spacing w:before="200" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:p>
-        <w:tbl>
-          <w:tblPr>
-            <w:tblW w:w="10466" w:type="dxa"/>
-            <w:tblLayout w:type="fixed"/>
-            <w:tblBorders><w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/><w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders>
-          </w:tblPr>
-          <w:tblGrid>
-            <w:gridCol w:w="1360"/>
-            <w:gridCol w:w="9106"/>
-          </w:tblGrid>
-          <w:tr>
-            <w:tc><w:tcPr><w:tcW w:w="1360" w:type="dxa"/><w:tcMar><w:left w:w="0" w:type="dxa"/></w:tcMar></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="60"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Nama</w:t></w:r></w:p></w:tc>
-            <w:tc><w:tcPr><w:tcW w:w="9106" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="60"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>: ${escapeXml(student.nama || '')}</w:t></w:r></w:p></w:tc>
-          </w:tr>
-          <w:tr>
-            <w:tc><w:tcPr><w:tcW w:w="1360" w:type="dxa"/><w:tcMar><w:left w:w="0" w:type="dxa"/></w:tcMar></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="60"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Kelas</w:t></w:r></w:p></w:tc>
-            <w:tc><w:tcPr><w:tcW w:w="9106" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="60"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>: ${escapeXml(appState.meta.kelas || '')}</w:t></w:r></w:p></w:tc>
-          </w:tr>
-          <w:tr>
-            <w:tc><w:tcPr><w:tcW w:w="1360" w:type="dxa"/><w:tcMar><w:left w:w="0" w:type="dxa"/></w:tcMar></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="160"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Semester</w:t></w:r></w:p></w:tc>
-            <w:tc><w:tcPr><w:tcW w:w="9106" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="160"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>: ${escapeXml(appState.meta.semester || '')}</w:t></w:r></w:p></w:tc>
-          </w:tr>
-        </w:tbl>
-
-        <!-- Tabel Utama Nilai Rapor -->
-        <w:tbl>
-          <w:tblPr>
-            <w:tblW w:w="10466" w:type="dxa"/>
-            <w:tblLayout w:type="fixed"/>
-            <w:tblBorders>
-              <w:top w:val="single" w:sz="6" w:color="000000"/>
-              <w:left w:val="single" w:sz="6" w:color="000000"/>
-              <w:bottom w:val="single" w:sz="6" w:color="000000"/>
-              <w:right w:val="single" w:sz="6" w:color="000000"/>
-              <w:insideH w:val="single" w:sz="6" w:color="000000"/>
-              <w:insideV w:val="single" w:sz="6" w:color="000000"/>
-            </w:tblBorders>
-          </w:tblPr>
-          <w:tblGrid>
-            <w:gridCol w:w="607"/>
-            <w:gridCol w:w="2835"/>
-            <w:gridCol w:w="2421"/>
-            <w:gridCol w:w="4603"/>
-          </w:tblGrid>
-          <w:tr>
-            <w:trPr><w:tblHeader/><w:cantSplit/><w:trHeight w:val="620" w:hRule="atLeast"/></w:trPr>
-            <w:tc><w:tcPr><w:tcW w:w="607" w:type="dxa"/><w:shd w:val="clear" w:fill="00B0F0"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="30"/><w:szCs w:val="30"/></w:rPr><w:t>No</w:t></w:r></w:p></w:tc>
-            <w:tc><w:tcPr><w:tcW w:w="2835" w:type="dxa"/><w:shd w:val="clear" w:fill="00B0F0"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="30"/><w:szCs w:val="30"/></w:rPr><w:t>Nama Surat</w:t></w:r></w:p></w:tc>
-            <w:tc><w:tcPr><w:tcW w:w="2421" w:type="dxa"/><w:shd w:val="clear" w:fill="00B0F0"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="30"/><w:szCs w:val="30"/></w:rPr><w:t>Interval</w:t></w:r></w:p></w:tc>
-            <w:tc><w:tcPr><w:tcW w:w="4603" w:type="dxa"/><w:shd w:val="clear" w:fill="00B0F0"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="30"/><w:szCs w:val="30"/></w:rPr><w:t>Keterangan</w:t></w:r></w:p></w:tc>
-          </w:tr>
-          ${rowsXml}
-        </w:tbl>
-
-        <!-- Legenda Interval Nilai -->
-        <w:p><w:pPr><w:spacing w:before="200" w:after="0"/></w:pPr></w:p>
-        <w:tbl>
-          <w:tblPr>
-            <w:tblW w:w="6000" w:type="dxa"/>
-            <w:tblLayout w:type="fixed"/>
-            <w:tblBorders><w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/><w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders>
-          </w:tblPr>
-          <w:tblGrid>
-            <w:gridCol w:w="1360"/>
-            <w:gridCol w:w="340"/>
-            <w:gridCol w:w="4300"/>
-          </w:tblGrid>
-          <w:tr>
-            <w:tc><w:tcPr><w:tcW w:w="1360" w:type="dxa"/><w:tcMar><w:left w:w="0" w:type="dxa"/></w:tcMar></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Keterangan:</w:t></w:r></w:p></w:tc>
-            <w:tc><w:tcPr><w:tcW w:w="340" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>A</w:t></w:r></w:p></w:tc>
-            <w:tc><w:tcPr><w:tcW w:w="4300" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>= 90-100</w:t></w:r></w:p></w:tc>
-          </w:tr>
-          <w:tr>
-            <w:tc><w:tcPr><w:tcW w:w="1360" w:type="dxa"/><w:tcMar><w:left w:w="0" w:type="dxa"/></w:tcMar></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr></w:p></w:tc>
-            <w:tc><w:tcPr><w:tcW w:w="340" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>B</w:t></w:r></w:p></w:tc>
-            <w:tc><w:tcPr><w:tcW w:w="4300" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>= 80-89</w:t></w:r></w:p></w:tc>
-          </w:tr>
-          <w:tr>
-            <w:tc><w:tcPr><w:tcW w:w="1360" w:type="dxa"/><w:tcMar><w:left w:w="0" w:type="dxa"/></w:tcMar></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr></w:p></w:tc>
-            <w:tc><w:tcPr><w:tcW w:w="340" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>C</w:t></w:r></w:p></w:tc>
-            <w:tc><w:tcPr><w:tcW w:w="4300" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>= 70-79</w:t></w:r></w:p></w:tc>
-          </w:tr>
-          <w:tr>
-            <w:tc><w:tcPr><w:tcW w:w="1360" w:type="dxa"/><w:tcMar><w:left w:w="0" w:type="dxa"/></w:tcMar></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr></w:p></w:tc>
-            <w:tc><w:tcPr><w:tcW w:w="340" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>D</w:t></w:r></w:p></w:tc>
-            <w:tc><w:tcPr><w:tcW w:w="4300" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>= 0-69</w:t></w:r></w:p></w:tc>
-          </w:tr>
-        </w:tbl>
-
-        <!-- Blok Tanda Tangan Kepala Sekolah & Guru PAQ (Posisi Bawah Halaman Identik Pratinjau) -->
-        <w:p><w:pPr><w:spacing w:before="${dynamicSpacerBeforeSign}" w:after="0"/></w:pPr></w:p>
-        <w:tbl>
-          <w:tblPr>
-            <w:tblW w:w="10466" w:type="dxa"/>
-            <w:tblLayout w:type="fixed"/>
-            <w:tblBorders><w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/><w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders>
-          </w:tblPr>
-          <w:tblGrid>
-            <w:gridCol w:w="6280"/>
-            <w:gridCol w:w="4186"/>
-          </w:tblGrid>
-          <w:tr>
-            <w:tc>
-              <w:tcPr><w:tcW w:w="6280" w:type="dxa"/><w:tcMar><w:left w:w="0" w:type="dxa"/></w:tcMar></w:tcPr>
-              <w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Mengetahui,</w:t></w:r></w:p>
-              <w:p><w:pPr><w:spacing w:before="0" w:after="1450"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Kepala Sekolah</w:t></w:r></w:p>
-              <w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>${escapeXml(appState.meta.kepsek || '')}</w:t></w:r></w:p>
-            </w:tc>
-            <w:tc>
-              <w:tcPr><w:tcW w:w="4186" w:type="dxa"/></w:tcPr>
-              <w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t> </w:t></w:r></w:p>
-              <w:p><w:pPr><w:spacing w:before="0" w:after="1450"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Guru PAQ</w:t></w:r></w:p>
-              <w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>${escapeXml(appState.meta.guru || '')}</w:t></w:r></w:p>
-            </w:tc>
-          </w:tr>
-        </w:tbl>
-        ${pageBreakXml}
-      `;
+      return `<w:tbl><w:tblPr><w:tblW w:w="10466" w:type="dxa"/><w:tblBorders><w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:bottom w:val="single" w:sz="12" w:space="0" w:color="000000"/><w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/></w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="3260"/><w:gridCol w:w="7206"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="3260" w:type="dxa"/><w:tcMar><w:top w:w="0" w:type="dxa"/><w:bottom w:w="140" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tcMar><w:vAlign w:val="center"/></w:tcPr>${buildLogoDrawingXml(hasLogoImage, logoDocPrId)}</w:tc><w:tc><w:tcPr><w:tcW w:w="7206" w:type="dxa"/><w:tcMar><w:top w:w="0" w:type="dxa"/><w:bottom w:w="140" w:type="dxa"/><w:left w:w="40" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tcMar><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="20" w:line="250" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:color w:val="000000"/><w:sz w:val="42"/><w:szCs w:val="42"/></w:rPr><w:t>UNIT DAKWAH DAN AL QUR'AN</w:t></w:r></w:p><w:p><w:pPr><w:spacing w:before="0" w:after="30" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:color w:val="2E74B5"/><w:sz w:val="35"/><w:szCs w:val="35"/></w:rPr><w:t>SD ISLAM AL AZHAR 40 YPKS CILEGON</w:t></w:r></w:p><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:color w:val="000000"/><w:sz w:val="23"/><w:szCs w:val="23"/></w:rPr><w:t>JL. KH. Yasin Beji No.51 Komp. PT. Krakatau Steel Cilegon</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p><w:pPr><w:spacing w:before="200" w:after="0"/></w:pPr></w:p><w:tbl><w:tblPr><w:tblW w:w="10466" w:type="dxa"/><w:tblBorders><w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/></w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="1360"/><w:gridCol w:w="9106"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="1360" w:type="dxa"/><w:tcMar><w:left w:w="0" w:type="dxa"/></w:tcMar></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="60"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Nama</w:t></w:r></w:p></w:tc><w:tc><w:tcPr><w:tcW w:w="9106" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="60"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t xml:space="preserve">: ${escapeXml(namaSiswaText)}</w:t></w:r></w:p></w:tc></w:tr><w:tr><w:tc><w:tcPr><w:tcW w:w="1360" w:type="dxa"/><w:tcMar><w:left w:w="0" w:type="dxa"/></w:tcMar></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="60"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Kelas</w:t></w:r></w:p></w:tc><w:tc><w:tcPr><w:tcW w:w="9106" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="60"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t xml:space="preserve">: ${escapeXml(kelasText)}</w:t></w:r></w:p></w:tc></w:tr><w:tr><w:tc><w:tcPr><w:tcW w:w="1360" w:type="dxa"/><w:tcMar><w:left w:w="0" w:type="dxa"/></w:tcMar></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="160"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Semester</w:t></w:r></w:p></w:tc><w:tc><w:tcPr><w:tcW w:w="9106" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="160"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t xml:space="preserve">: ${escapeXml(semesterText)}</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:tbl><w:tblPr><w:tblW w:w="10466" w:type="dxa"/><w:tblBorders><w:top w:val="single" w:sz="6" w:space="0" w:color="000000"/><w:left w:val="single" w:sz="6" w:space="0" w:color="000000"/><w:bottom w:val="single" w:sz="6" w:space="0" w:color="000000"/><w:right w:val="single" w:sz="6" w:space="0" w:color="000000"/><w:insideH w:val="single" w:sz="6" w:space="0" w:color="000000"/><w:insideV w:val="single" w:sz="6" w:space="0" w:color="000000"/></w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="607"/><w:gridCol w:w="2835"/><w:gridCol w:w="2421"/><w:gridCol w:w="4603"/></w:tblGrid><w:tr><w:trPr><w:tblHeader/><w:cantSplit/><w:trHeight w:val="620" w:hRule="atLeast"/></w:trPr><w:tc><w:tcPr><w:tcW w:w="607" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="00B0F0"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="30"/><w:szCs w:val="30"/></w:rPr><w:t>No</w:t></w:r></w:p></w:tc><w:tc><w:tcPr><w:tcW w:w="2835" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="00B0F0"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="30"/><w:szCs w:val="30"/></w:rPr><w:t>Nama Surat</w:t></w:r></w:p></w:tc><w:tc><w:tcPr><w:tcW w:w="2421" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="00B0F0"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="30"/><w:szCs w:val="30"/></w:rPr><w:t>Interval</w:t></w:r></w:p></w:tc><w:tc><w:tcPr><w:tcW w:w="4603" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="00B0F0"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="30"/><w:szCs w:val="30"/></w:rPr><w:t>Keterangan</w:t></w:r></w:p></w:tc></w:tr>${rowsXml}</w:tbl><w:p><w:pPr><w:spacing w:before="200" w:after="0"/></w:pPr></w:p><w:tbl><w:tblPr><w:tblW w:w="6000" w:type="dxa"/><w:tblBorders><w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/></w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="1360"/><w:gridCol w:w="340"/><w:gridCol w:w="4300"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="1360" w:type="dxa"/><w:tcMar><w:left w:w="0" w:type="dxa"/></w:tcMar></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Keterangan:</w:t></w:r></w:p></w:tc><w:tc><w:tcPr><w:tcW w:w="340" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>A</w:t></w:r></w:p></w:tc><w:tc><w:tcPr><w:tcW w:w="4300" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>= 90-100</w:t></w:r></w:p></w:tc></w:tr><w:tr><w:tc><w:tcPr><w:tcW w:w="1360" w:type="dxa"/><w:tcMar><w:left w:w="0" w:type="dxa"/></w:tcMar></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr></w:p></w:tc><w:tc><w:tcPr><w:tcW w:w="340" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>B</w:t></w:r></w:p></w:tc><w:tc><w:tcPr><w:tcW w:w="4300" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>= 80-89</w:t></w:r></w:p></w:tc></w:tr><w:tr><w:tc><w:tcPr><w:tcW w:w="1360" w:type="dxa"/><w:tcMar><w:left w:w="0" w:type="dxa"/></w:tcMar></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr></w:p></w:tc><w:tc><w:tcPr><w:tcW w:w="340" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>C</w:t></w:r></w:p></w:tc><w:tc><w:tcPr><w:tcW w:w="4300" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>= 70-79</w:t></w:r></w:p></w:tc></w:tr><w:tr><w:tc><w:tcPr><w:tcW w:w="1360" w:type="dxa"/><w:tcMar><w:left w:w="0" w:type="dxa"/></w:tcMar></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr></w:p></w:tc><w:tc><w:tcPr><w:tcW w:w="340" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>D</w:t></w:r></w:p></w:tc><w:tc><w:tcPr><w:tcW w:w="4300" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>= 0-69</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p><w:pPr><w:spacing w:before="${dynamicSpacerBeforeSign}" w:after="0"/></w:pPr></w:p><w:tbl><w:tblPr><w:tblW w:w="10466" w:type="dxa"/><w:tblBorders><w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/></w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="6280"/><w:gridCol w:w="4186"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="6280" w:type="dxa"/><w:tcMar><w:left w:w="0" w:type="dxa"/></w:tcMar></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Mengetahui,</w:t></w:r></w:p><w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Kepala Sekolah</w:t></w:r></w:p><w:p><w:pPr><w:spacing w:before="1440" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t xml:space="preserve">${escapeXml(kepsekText)}</w:t></w:r></w:p></w:tc><w:tc><w:tcPr><w:tcW w:w="4186" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t xml:space="preserve"> </w:t></w:r></w:p><w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Guru PAQ</w:t></w:r></w:p><w:p><w:pPr><w:spacing w:before="1440" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t xml:space="preserve">${escapeXml(guruText)}</w:t></w:r></w:p></w:tc></w:tr></w:tbl>${pageBreakXml}`;
     }
 
-    async function wrapBodyXmlIntoDocxBlob(innerBodyXml, logoPngBytes = null) {
+    function wrapBodyXmlIntoDocxBlob(innerBodyXml, logoPngBytes = null) {
       const zip = new JSZip();
-      const pngDefaultExt = logoPngBytes ? `<Default Extension="png" ContentType="image/png"/>` : '';
+      const pngDefaultExt = logoPngBytes ? '<Default Extension="png" ContentType="image/png"/>' : '';
       const logoRelXml = logoPngBytes
-        ? `<Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo_undaq.png"/>`
+        ? '<Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo_undaq.png"/>'
         : '';
 
-      zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-        <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-          <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-          <Default Extension="xml" ContentType="application/xml"/>
-          ${pngDefaultExt}
-          <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
-        </Types>`);
-      zip.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-        <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-          <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
-        </Relationships>`);
-      zip.file('word/_rels/document.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-        <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-          ${logoRelXml}
-        </Relationships>`);
+      zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+        '<Default Extension="xml" ContentType="application/xml"/>' +
+        pngDefaultExt +
+        '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+        '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+        '</Types>');
+
+      zip.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
+        '</Relationships>');
+
+      zip.file('word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+        logoRelXml +
+        '</Relationships>');
+
+      zip.file('word/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+        '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:rPrDefault></w:docDefaults>' +
+        '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>' +
+        '<w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/></w:style>' +
+        '</w:styles>');
 
       if (logoPngBytes) {
         zip.file('word/media/logo_undaq.png', logoPngBytes);
       }
 
-      const docXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-        <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
-                    xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-          <w:body>
-            ${innerBodyXml}
-            <w:sectPr>
-              <w:pgSz w:w="11906" w:h="16838"/>
-              <w:pgMar w:top="720" w:right="720" w:bottom="850" w:left="720"/>
-            </w:sectPr>
-          </w:body>
-        </w:document>`;
+      const docXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ' +
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ' +
+        'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" ' +
+        'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" ' +
+        'xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
+        '<w:body>' +
+        innerBodyXml +
+        '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="720" w:right="720" w:bottom="850" w:left="720"/></w:sectPr>' +
+        '</w:body>' +
+        '</w:document>';
 
       zip.file('word/document.xml', docXml);
-      return await zip.generateAsync({
+      return zip.generateAsync({
         type: 'blob',
         mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
       });
+    }
+
+    // Mengganti placeholder di XML template unggahan meskipun Word memecah teks ke dalam beberapa tag <w:t>
+    function replacePlaceholdersInWordXml(xmlString, placeholderMap) {
+      let result = xmlString;
+      Object.keys(placeholderMap).forEach(tag => {
+        const safeVal = escapeXml(placeholderMap[tag]);
+        const escapedTag = tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        result = result.replace(new RegExp(escapedTag, 'g'), safeVal);
+
+        // Tangani kasus tag yang terpecah di tengah oleh tag XML Word seperti <w:rPr>...</w:rPr></w:r><w:r><w:t>
+        const innerChars = tag.slice(1, -1).split('').map(ch => ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(?:<[^>]+>)*');
+        const splitPattern = new RegExp(`\\{(?:<[^>]+>)*${innerChars}(?:<[^>]+>)*\\}`, 'g');
+        result = result.replace(splitPattern, safeVal);
+      });
+      return result;
     }
 
     async function buildDocxBlobForStudent(student) {
@@ -2186,13 +2011,9 @@ Kembalikan HANYA data terstruktur sesuai skema JSON.`;
         const zip = await JSZip.loadAsync(appState.uploadedDocxArrayBuffer);
         const xmlFile = zip.file('word/document.xml');
         if (xmlFile) {
-          let xmlText = await xmlFile.async('string');
+          const xmlText = await xmlFile.async('string');
           const map = buildPlaceholderMap(student);
-          Object.keys(map).forEach(tag => {
-            const escapedTag = tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            xmlText = xmlText.replace(new RegExp(escapedTag, 'g'), escapeXml(map[tag]));
-          });
-          zip.file('word/document.xml', xmlText);
+          zip.file('word/document.xml', replacePlaceholdersInWordXml(xmlText, map));
         }
         return await zip.generateAsync({
           type: 'blob',
@@ -2211,27 +2032,30 @@ Kembalikan HANYA data terstruktur sesuai skema JSON.`;
         const baseXmlFile = baseZip.file('word/document.xml');
         if (baseXmlFile) {
           const baseXml = await baseXmlFile.async('string');
-          const bodyMatch = baseXml.match(/<w:body>([\s\S]*?)<w:sectPr[\s\S]*?<\/w:sectPr>\s*<\/w:body>/);
-          const sectMatch = baseXml.match(/(<w:sectPr[\s\S]*?<\/w:sectPr>)/);
+          const bodyOpenMatch = baseXml.match(/<w:body[^>]*>/);
+          const bodyEndIdx = baseXml.lastIndexOf('</w:body>');
 
-          if (bodyMatch && sectMatch) {
-            const templateBodyContent = bodyMatch[1];
-            const sectPrXml = sectMatch[1];
+          if (bodyOpenMatch && bodyEndIdx > -1) {
+            const bodyOpenTag = bodyOpenMatch[0];
+            const bodyStartIdx = baseXml.indexOf(bodyOpenTag) + bodyOpenTag.length;
+            const rawBodyInner = baseXml.slice(bodyStartIdx, bodyEndIdx);
+
+            // Pisahkan <w:sectPr> terakhir (jika ada) agar tidak terduplikasi di setiap siswa
+            const sectRegex = /<w:sectPr\b[\s\S]*?<\/w:sectPr>\s*$/;
+            const sectMatch = rawBodyInner.match(sectRegex);
+            const sectPrXml = sectMatch ? sectMatch[0] : '';
+            const templateBodyContent = sectMatch ? rawBodyInner.slice(0, sectMatch.index) : rawBodyInner;
+
             const mergedBodies = studentList.map((stu, idx) => {
-              let chunk = templateBodyContent;
               const map = buildPlaceholderMap(stu);
-              Object.keys(map).forEach(tag => {
-                const escapedTag = tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-                chunk = chunk.replace(new RegExp(escapedTag, 'g'), escapeXml(map[tag]));
-              });
-              const br = idx < studentList.length - 1 ? '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' : '';
+              const chunk = replacePlaceholdersInWordXml(templateBodyContent, map);
+              const br = idx < studentList.length - 1
+                ? '<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:br w:type="page"/></w:r></w:p>'
+                : '';
               return chunk + br;
             }).join('');
 
-            const finalXml = baseXml.replace(
-              /<w:body>[\s\S]*?<\/w:body>/,
-              `<w:body>${mergedBodies}${sectPrXml}</w:body>`
-            );
+            const finalXml = baseXml.slice(0, bodyStartIdx) + mergedBodies + sectPrXml + baseXml.slice(bodyEndIdx);
             baseZip.file('word/document.xml', finalXml);
             return await baseZip.generateAsync({
               type: 'blob',
@@ -2250,9 +2074,9 @@ Kembalikan HANYA data terstruktur sesuai skema JSON.`;
     }
 
     async function exportAllStudentsZip() {
-      const valid = appState.students.filter(s => (s.nama || '').trim() !== '');
+      const valid = getExportableStudentsList();
       if (valid.length === 0) {
-        showToast('Belum ada nama siswa yang terisi.', 'warning');
+        showToast('Belum ada data siswa yang terisi.', 'warning');
         return;
       }
       const btn = document.getElementById('btn-export-zip');
@@ -2309,9 +2133,9 @@ Kembalikan HANYA data terstruktur sesuai skema JSON.`;
     }
 
     async function exportAllStudentsMergedWord() {
-      const valid = appState.students.filter(s => (s.nama || '').trim() !== '');
+      const valid = getExportableStudentsList();
       if (valid.length === 0) {
-        showToast('Belum ada nama siswa yang terisi.', 'warning');
+        showToast('Belum ada data siswa yang terisi.', 'warning');
         return;
       }
       const btn = document.getElementById('btn-export-word-all');
