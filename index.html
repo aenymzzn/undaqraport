@@ -80,7 +80,7 @@
     }
 
     /* =========================================================================
-       KERTAS A4 PRESISI SESUAI REFERENSI WORD UNDAQ KLS 3
+       KERTAS A4 PRESISI MULTI-HALAMAN (TANPA BATAS JUMLAH SURAT)
        Ukuran: 21 cm x 29.7 cm | Margin: Kiri 1.27cm, Kanan 1.27cm, Atas 1.27cm, Bawah 1.5cm
        ========================================================================= */
     .a4-document {
@@ -278,18 +278,35 @@
           </div>
 
           <button type="button" onclick="toggleRubricPanel()" class="text-xs font-bold text-olive-700 hover:text-olive-800 bg-olive-50 hover:bg-olive-100 border border-olive-200 px-3 py-1.5 rounded-xl transition">
-            ⚙️ Atur Kalimat Deskripsi &amp; Daftar Surat
+            ⚙️ Atur Kalimat Deskripsi &amp; Daftar Surat (<span id="badge-surat-count">3</span>)
           </button>
         </div>
 
         <div id="rubric-panel" class="hidden bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-4">
-          <!-- Pengaturan Surat -->
+          <!-- Pengaturan Surat (Tanpa Batas — bisa 40+ surat) -->
           <div class="space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-gray-800">Daftar Surat pada Tabel Rapor (Bisa Tambah / Kurangi Baris)</span>
-              <button type="button" onclick="addSuratItem()" class="text-xs font-semibold text-olive-700 hover:underline">+ Tambah Surat</button>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-gray-800">Daftar Surat pada Tabel Rapor (Tanpa Batas — Otomatis Lanjut Halaman Berikutnya)</span>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="toggleBulkSuratModal()" class="text-xs font-semibold text-gold-700 bg-gold-50 hover:bg-gold-100 border border-gold-300 px-2.5 py-1 rounded-lg transition">📋 Tempel Daftar Surat</button>
+                <button type="button" onclick="addSuratItem()" class="text-xs font-bold text-white bg-olive-600 hover:bg-olive-700 px-2.5 py-1 rounded-lg transition">+ Tambah Surat</button>
+              </div>
             </div>
-            <div id="surat-list-editor" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+
+            <!-- Panel Tempel Daftar Surat Sekaligus -->
+            <div id="bulk-surat-box" class="hidden bg-gold-50/80 border border-gold-200 rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-gray-800">Tempel Daftar Nama Surat (1 surat per baris, bisa puluhan surat sekaligus):</span>
+                <button type="button" onclick="toggleBulkSuratModal()" class="text-xs font-bold text-gray-500 hover:text-gray-800">&times; Tutup</button>
+              </div>
+              <textarea id="bulk-surat-input" rows="4" class="w-full p-2.5 text-xs bg-white border border-gray-300 rounded-lg outline-none focus:border-olive-600" placeholder="Al-Lail&#10;Asy-Syams&#10;Al-Balad&#10;Al-Fajr&#10;Al-Ghasyiyah&#10;Al-A'la"></textarea>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="applyBulkSurat(false)" class="px-3 py-1 rounded-lg text-xs font-bold bg-olive-600 text-white hover:bg-olive-700">+ Tambahkan ke Daftar</button>
+                <button type="button" onclick="applyBulkSurat(true)" class="px-3 py-1 rounded-lg text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Ganti Seluruh Surat</button>
+              </div>
+            </div>
+
+            <div id="surat-list-editor" class="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-60 overflow-y-auto pr-1"></div>
           </div>
 
           <!-- Pengaturan Kalimat Deskripsi -->
@@ -457,7 +474,7 @@
           <span class="w-7 h-7 rounded-lg bg-gold-500 text-white font-display font-bold text-xs flex items-center justify-center shrink-0">3</span>
           <div>
             <h2 class="font-display font-bold text-base text-gray-900">Pratinjau Dokumen A4 &amp; Unduh Rapor (PDF / Word)</h2>
-            <p class="text-xs text-gray-500">Unduh <strong>PDF Presisi</strong> agar tata letak, jarak tanda tangan, ukuran font, dan warna biru <code class="font-semibold">#00B0F0</code> 100% identik dengan pratinjau A4 di bawah.</p>
+            <p class="text-xs text-gray-500">Jika daftar surat panjang (misal 40+ surat), tabel otomatis berlanjut rapi ke halaman A4 berikutnya sebelum keterangan &amp; tanda tangan.</p>
           </div>
         </div>
 
@@ -482,7 +499,7 @@
           <svg class="w-4 h-4 text-gold-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
           </svg>
-          Unduh PDF Siswa Ini (1 Hal. A4)
+          Unduh PDF Siswa Ini
         </button>
 
         <button type="button" id="btn-export-pdf-all" onclick="exportAllStudentsPdf()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-gold-500 hover:bg-gold-600 text-white shadow-sm transition">
@@ -519,6 +536,68 @@
         <div id="a4-render-target" class="flex flex-col items-center"></div>
       </div>
 
+    </section>
+
+    <!-- =====================================================================
+         BAGIAN SARAN & LAPORAN KENDALA PENGGUNA (LANGSUNG KE EMAIL)
+         ===================================================================== -->
+    <section class="no-print bg-white border border-gray-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-olive-50 text-olive-700 border border-olive-200 flex items-center justify-center shrink-0 mt-0.5">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="font-display font-bold text-base text-gray-900">Kirim Saran, Masukan &amp; Laporan Kendala</h2>
+            <p class="text-xs text-gray-500 mt-0.5">Menemukan kekurangan atau punya ide fitur baru untuk aplikasi ini? Sampaikan langsung ke pembuat aplikasi melalui Email.</p>
+          </div>
+        </div>
+
+        <button type="button" onclick="toggleFeedbackEmailSetting()" class="self-start sm:self-auto text-xs font-semibold text-olive-700 hover:text-olive-800 bg-olive-50 hover:bg-olive-100 border border-olive-200 px-3 py-1.5 rounded-xl transition shrink-0">
+          ⚙️ Atur Email Tujuan
+        </button>
+      </div>
+
+      <!-- Pengaturan Email Tujuan Pembuat Aplikasi -->
+      <div id="feedback-email-setting" class="hidden bg-gold-50/70 border border-gold-200 rounded-xl p-3.5 space-y-1.5">
+        <label for="feedback-target-email" class="block text-xs font-bold text-gray-800">Alamat Email Penerima Laporan (Email Pembuat Web):</label>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input type="email" id="feedback-target-email" oninput="saveFeedbackTargetEmail(this.value)" value="dwi300389@gmail.com" placeholder="dwi300389@gmail.com" class="flex-1 px-3 py-2 text-xs sm:text-sm bg-white border border-gray-300 rounded-xl focus:border-olive-600 outline-none" />
+          <span class="text-[11px] text-gray-500 self-center">Tersimpan otomatis di browser Anda.</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="feedback-sender-name" class="block text-xs font-semibold text-gray-700 mb-1">Nama Pengirim / Guru</label>
+          <input type="text" id="feedback-sender-name" placeholder="Contoh: Ustadz/Ustadzah..." class="w-full px-3 py-2 text-xs sm:text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-olive-500/25 focus:border-olive-600 outline-none" />
+        </div>
+        <div>
+          <label for="feedback-category" class="block text-xs font-semibold text-gray-700 mb-1">Kategori Pesan</label>
+          <select id="feedback-category" class="w-full px-3 py-2 text-xs sm:text-sm border border-gray-300 rounded-xl bg-white focus:ring-2 focus:ring-olive-500/25 focus:border-olive-600 outline-none">
+            <option value="Laporan Kekurangan / Bug">Laporan Kekurangan / Kendala Tampilan</option>
+            <option value="Usulan Fitur Baru">Usulan Tambahan Fitur</option>
+            <option value="Ucapan & Apresiasi">Ucapan Terima Kasih &amp; Apresiasi</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label for="feedback-message" class="block text-xs font-semibold text-gray-700 mb-1">Isi Pesan / Detail Kekurangan</label>
+        <textarea id="feedback-message" rows="3" placeholder="Tuliskan bagian yang perlu diperbaiki atau saran untuk aplikasi rapor ini..." class="w-full p-3 text-xs sm:text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-olive-500/25 focus:border-olive-600 outline-none resize-y"></textarea>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <span class="text-[11px] text-gray-500">Email tujuan saat ini: <strong id="display-target-email" class="text-olive-800">dwi300389@gmail.com</strong></span>
+        <button type="button" onclick="sendFeedbackViaEmail()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-olive-600 hover:bg-olive-700 text-white shadow-sm transition">
+          <svg class="w-4 h-4 text-gold-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+          </svg>
+          <span>Kirim Pesan ke Email</span>
+        </button>
+      </div>
     </section>
 
   </main>
@@ -597,35 +676,41 @@
     // 2. STATE APLIKASI
     // =========================================================================
     const GEMINI_KEY_STORAGE = 'undaq_gemini_api_key_v1';
+    const FEEDBACK_EMAIL_STORAGE = 'undaq_feedback_target_email_v1';
+    const DEFAULT_FEEDBACK_EMAIL = 'dwi300389@gmail.com';
 
     let appState = {
       meta: JSON.parse(JSON.stringify(DEFAULT_META)),
-      rubric: JSON.parse(JSON.stringify(DEFAULT_RUBRIC)),
       suratList: JSON.parse(JSON.stringify(DEFAULT_SURAT_LIST)),
+      rubric: JSON.parse(JSON.stringify(DEFAULT_RUBRIC)),
       students: JSON.parse(JSON.stringify(DEFAULT_STUDENTS)),
-      selectedStudentId: DEFAULT_STUDENTS[0].id,
-      viewMode: 'single', // 'single' | 'all'
-      filterGroup: 'ALL', // 'ALL' | 'Kelompok 1' | 'Kelompok 2'
-      uploadedDocxBuffer: null,
+      filterGroup: 'ALL',
+      viewMode: 'single',
+      selectedStudentId: 'stu-1',
+      uploadedDocxArrayBuffer: null,
       uploadedDocxName: '',
       selectedPhotoBase64: '',
       selectedPhotoMime: 'image/jpeg',
-      geminiApiKey: ''
+      geminiApiKey: '',
+      feedbackTargetEmail: DEFAULT_FEEDBACK_EMAIL
     };
 
-    function escapeHtml(text) {
-      if (text === null || text === undefined) return '';
-      return String(text)
+    // =========================================================================
+    // 3. UTILITAS UMUM & PENYIMPANAN OTOMATIS (LOCALSTORAGE)
+    // =========================================================================
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+        .replace(/'/g, '&#039;');
     }
 
-    function escapeXml(text) {
-      if (text === null || text === undefined) return '';
-      return String(text)
+    function escapeXml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -635,33 +720,44 @@
 
     function showToast(message, type = 'success') {
       const container = document.getElementById('toast-container');
-      const el = document.createElement('div');
-      const palette = {
-        success: 'bg-olive-700 text-white border-olive-500',
+      if (!container) return;
+      const toast = document.createElement('div');
+      const styles = {
+        success: 'bg-olive-700 text-white border-olive-600',
         info: 'bg-gray-800 text-white border-gray-700',
-        warning: 'bg-gold-600 text-white border-gold-500',
+        warning: 'bg-amber-600 text-white border-amber-500',
         error: 'bg-red-600 text-white border-red-500'
       };
-      el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 ${palette[type] || palette.info}`;
-      el.textContent = message;
-      container.appendChild(el);
+      toast.className = `pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+      toast.innerHTML = `<span>${message}</span><button type="button" onclick="this.parentElement.remove()" class="font-bold opacity-80 hover:opacity-100">&times;</button>`;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
       setTimeout(() => {
-        el.classList.add('opacity-0', 'translate-y-2');
-        setTimeout(() => el.remove(), 260);
-      }, 3400);
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 4200);
     }
 
-    // =========================================================================
-    // 3. LOCALSTORAGE PERSISTENCE
-    // =========================================================================
+    function copyTag(tagText) {
+      const tmp = document.createElement('input');
+      tmp.value = tagText;
+      document.body.appendChild(tmp);
+      tmp.select();
+      document.execCommand('copy');
+      document.body.removeChild(tmp);
+      showToast(`Kode <strong>${escapeHtml(tagText)}</strong> disalin! Tempelkan ke dalam file Word Anda.`, 'success');
+    }
+
     function saveStateToStorage() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        const payload = {
           meta: appState.meta,
-          rubric: appState.rubric,
           suratList: appState.suratList,
-          students: appState.students
-        }));
+          rubric: appState.rubric,
+          students: appState.students,
+          selectedStudentId: appState.selectedStudentId
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       } catch (e) {
         console.warn('Gagal menyimpan ke localStorage:', e);
       }
@@ -672,164 +768,51 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
-        if (parsed.meta) appState.meta = { ...JSON.parse(JSON.stringify(DEFAULT_META)), ...parsed.meta };
-        if (parsed.rubric) appState.rubric = { ...JSON.parse(JSON.stringify(DEFAULT_RUBRIC)), ...parsed.rubric };
+        if (parsed.meta) appState.meta = { ...DEFAULT_META, ...parsed.meta };
         if (Array.isArray(parsed.suratList) && parsed.suratList.length > 0) {
           appState.suratList = parsed.suratList;
         }
+        if (parsed.rubric) {
+          appState.rubric = {
+            A: { ...DEFAULT_RUBRIC.A, ...(parsed.rubric.A || {}) },
+            B: { ...DEFAULT_RUBRIC.B, ...(parsed.rubric.B || {}) },
+            C: { ...DEFAULT_RUBRIC.C, ...(parsed.rubric.C || {}) },
+            D: { ...DEFAULT_RUBRIC.D, ...(parsed.rubric.D || {}) }
+          };
+        }
         if (Array.isArray(parsed.students) && parsed.students.length > 0) {
           appState.students = parsed.students;
-          appState.selectedStudentId = parsed.students[0].id;
+        }
+        if (parsed.selectedStudentId && appState.students.some(s => s.id === parsed.selectedStudentId)) {
+          appState.selectedStudentId = parsed.selectedStudentId;
+        } else if (appState.students.length > 0) {
+          appState.selectedStudentId = appState.students[0].id;
         }
       } catch (e) {
-        console.warn('Gagal membaca localStorage:', e);
+        console.warn('Gagal memuat state dari localStorage:', e);
       }
     }
 
     function resetAllToDefault() {
       localStorage.removeItem(STORAGE_KEY);
       appState.meta = JSON.parse(JSON.stringify(DEFAULT_META));
-      appState.rubric = JSON.parse(JSON.stringify(DEFAULT_RUBRIC));
       appState.suratList = JSON.parse(JSON.stringify(DEFAULT_SURAT_LIST));
+      appState.rubric = JSON.parse(JSON.stringify(DEFAULT_RUBRIC));
       appState.students = JSON.parse(JSON.stringify(DEFAULT_STUDENTS));
+      appState.filterGroup = 'ALL';
       appState.selectedStudentId = appState.students[0].id;
       syncMetaToInputs();
       renderRubricAndSuratEditors();
       renderStudentsTable();
       renderA4Preview();
-      showToast('Data dikembalikan ke data awal Kelas 3A (3 AROFAH).', 'info');
+      showToast('Seluruh data dikembalikan ke data awal Kelas 3A (25 siswa).', 'info');
     }
 
-    // =========================================================================
-    // 4. PERHITUNGAN PREDIKAT & DESKRIPSI OTOMATIS
-    // =========================================================================
-    function computeGradeLetter(score) {
-      if (score === null || score === undefined || score === '' || Number.isNaN(Number(score))) {
-        return '';
-      }
-      const num = Number(score);
-      if (num >= appState.rubric.A.min) return 'A';
-      if (num >= appState.rubric.B.min) return 'B';
-      if (num >= appState.rubric.C.min) return 'C';
-      return 'D';
-    }
-
-    function formatIntervalText(score) {
-      const letter = computeGradeLetter(score);
-      if (!letter) return '';
-      return `${letter} (${Number(score)})`;
-    }
-
-    function formatDescriptionText(score, suratName) {
-      const letter = computeGradeLetter(score);
-      if (!letter) return '';
-      const tpl = appState.rubric[letter]?.deskripsi || '';
-      return tpl.replace(/\{surat\}/gi, suratName);
-    }
-
-    function buildStudentPlaceholderMap(student) {
-      const map = {
-        nama: (student.nama || '').trim(),
-        kelas: (appState.meta.kelas || '').trim(),
-        semester: (appState.meta.semester || '').trim(),
-        kepala_sekolah: (appState.meta.kepsek || '').trim(),
-        guru_paq: (appState.meta.guru || '').trim()
-      };
-
-      appState.suratList.forEach((surat, idx) => {
-        const num = idx + 1;
-        const sc = student.scores ? student.scores[surat.key] : null;
-        const hasVal = sc !== null && sc !== undefined && sc !== '' && !Number.isNaN(Number(sc));
-        map[`surat_${num}`] = surat.nama;
-        map[`nilai_${num}`] = hasVal ? String(Number(sc)) : '';
-        map[`predikat_${num}`] = computeGradeLetter(sc);
-        map[`interval_${num}`] = formatIntervalText(sc);
-        map[`ket_${num}`] = formatDescriptionText(sc, surat.nama);
-        map[`keterangan_${num}`] = formatDescriptionText(sc, surat.nama);
-      });
-
-      return map;
-    }
-
-    // =========================================================================
-    // 5. LOGO VEKTOR UNDAQ PRESISI (HIJAU #009846 & BIRU TUA #2E3192 + BINTANG)
-    // =========================================================================
-    function getUndaqVectorSvg(widthCss = '5.56cm', heightCss = '1.51cm') {
-      if (appState.meta.customLogoDataUrl) {
-        return `<img src="${appState.meta.customLogoDataUrl}" alt="Logo UNDAQ" style="width:${widthCss};height:${heightCss};object-fit:contain;display:block;" />`;
-      }
-      return `
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 152" style="width:${widthCss};height:${heightCss};display:block;">
-          <!-- Bintang Biru Tua di atas huruf D -->
-          <polygon points="282,2 286.5,14 299,14 289,21.5 292.8,33.5 282,26 271.2,33.5 275,21.5 265,14 277.5,14" fill="#2E3192" />
-
-          <!-- Huruf U (Hijau #009846) -->
-          <path d="M18,46 H46 V98 C46,108 51,113 60,113 C69,113 74,108 74,98 V46 H102 V99 C102,122 86,133 60,133 C34,133 18,122 18,99 Z" fill="#009846" />
-
-          <!-- Huruf N (Biru Tua #2E3192) -->
-          <path d="M116,42 H144 L182,95 V42 H209 V132 H182 L143,78 V132 H116 Z" fill="#2E3192" />
-
-          <!-- Huruf D (Biru Tua #2E3192 dengan lubang putih tengah) -->
-          <path fill-rule="evenodd" d="M225,36 H286 C318,36 338,54 338,84 C338,114 318,132 286,132 H225 Z M254,58 V110 H283 C300,110 309,100 309,84 C309,68 300,58 283,58 Z" fill="#2E3192" />
-
-          <!-- Huruf A (Biru Tua #2E3192) -->
-          <path fill-rule="evenodd" d="M384,42 H414 L452,132 H422 L415,113 H381 L374,132 H345 Z M398,67 L388,94 H408 Z" fill="#2E3192" />
-
-          <!-- Huruf Q (Hijau #009846) -->
-          <path fill-rule="evenodd" d="M500,45 C528,45 546,63 546,89 C546,105 539,118 527,125 L542,138 H512 L505,132 C503,132 501,132 500,132 C472,132 454,114 454,89 C454,63 472,45 500,45 Z M500,66 C487,66 479,75 479,89 C479,102 487,111 500,111 C513,111 521,102 521,89 C521,75 513,66 500,66 Z" fill="#009846" />
-
-          <!-- Teks Bawah: UNIT DAKWAH DAN AL-QUR'AN -->
-          <text x="282" y="149" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="14.5" letter-spacing="2.4" fill="#2E3192">UNIT DAKWAH DAN AL-QUR'AN</text>
-        </svg>
-      `;
-    }
-
-    // Merender SVG logo UNDAQ ke PNG DataURL agar dapat disisipkan ke dalam file .docx & .doc
-    function renderUndaqLogoToPngDataUrl() {
-      return new Promise((resolve) => {
-        if (appState.meta.customLogoDataUrl) {
-          resolve(appState.meta.customLogoDataUrl);
-          return;
-        }
-        const svgMarkup = `
-          <svg xmlns="http://www.w3.org/2000/svg" width="560" height="152" viewBox="0 0 560 152">
-            <polygon points="282,2 286.5,14 299,14 289,21.5 292.8,33.5 282,26 271.2,33.5 275,21.5 265,14 277.5,14" fill="#2E3192" />
-            <path d="M18,46 H46 V98 C46,108 51,113 60,113 C69,113 74,108 74,98 V46 H102 V99 C102,122 86,133 60,133 C34,133 18,122 18,99 Z" fill="#009846" />
-            <path d="M116,42 H144 L182,95 V42 H209 V132 H182 L143,78 V132 H116 Z" fill="#2E3192" />
-            <path fill-rule="evenodd" d="M225,36 H286 C318,36 338,54 338,84 C338,114 318,132 286,132 H225 Z M254,58 V110 H283 C300,110 309,100 309,84 C309,68 300,58 283,58 Z" fill="#2E3192" />
-            <path fill-rule="evenodd" d="M384,42 H414 L452,132 H422 L415,113 H381 L374,132 H345 Z M398,67 L388,94 H408 Z" fill="#2E3192" />
-            <path fill-rule="evenodd" d="M500,45 C528,45 546,63 546,89 C546,105 539,118 527,125 L542,138 H512 L505,132 C503,132 501,132 500,132 C472,132 454,114 454,89 C454,63 472,45 500,45 Z M500,66 C487,66 479,75 479,89 C479,102 487,111 500,111 C513,111 521,102 521,89 C521,75 513,66 500,66 Z" fill="#009846" />
-            <text x="282" y="149" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="14.5" letter-spacing="2.4" fill="#2E3192">UNIT DAKWAH DAN AL-QUR'AN</text>
-          </svg>
-        `;
-        const img = new Image();
-        const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
-        const url = URL.createObjectURL(svgBlob);
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          canvas.width = 1120;
-          canvas.height = 304;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          URL.revokeObjectURL(url);
-          resolve(canvas.toDataURL('image/png'));
-        };
-        img.onerror = () => {
-          URL.revokeObjectURL(url);
-          resolve('');
-        };
-        img.src = url;
-      });
-    }
-
-    // =========================================================================
-    // 6. KONTROL UI: IDENTITAS, RUBRIK, SURAT, DAN UNGGAH TEMPLATE
-    // =========================================================================
     function syncMetaToInputs() {
-      document.getElementById('meta-kelas').value = appState.meta.kelas;
-      document.getElementById('meta-semester').value = appState.meta.semester;
-      document.getElementById('meta-kepsek').value = appState.meta.kepsek;
-      document.getElementById('meta-guru').value = appState.meta.guru;
+      document.getElementById('meta-kelas').value = appState.meta.kelas || '';
+      document.getElementById('meta-semester').value = appState.meta.semester || '';
+      document.getElementById('meta-kepsek').value = appState.meta.kepsek || '';
+      document.getElementById('meta-guru').value = appState.meta.guru || '';
     }
 
     function onMetaInput() {
@@ -841,52 +824,104 @@
       renderA4Preview();
     }
 
-    function copyTag(tagStr) {
-      const el = document.createElement('input');
-      el.value = tagStr;
-      document.body.appendChild(el);
-      el.select();
-      document.execCommand('copy');
-      document.body.removeChild(el);
-      showToast(`Kode ${tagStr} disalin ke clipboard!`, 'success');
+    // =========================================================================
+    // 4. PERHITUNGAN PREDIKAT, INTERVAL & DESKRIPSI OTOMATIS
+    // =========================================================================
+    function evaluateSurahGrade(rawScore, surahName) {
+      if (rawScore === null || rawScore === undefined || rawScore === '' || isNaN(Number(rawScore))) {
+        return {
+          score: null,
+          grade: '',
+          interval: '',
+          keterangan: ''
+        };
+      }
+      const num = Number(rawScore);
+      const minA = Number(appState.rubric.A.min) || 90;
+      const minB = Number(appState.rubric.B.min) || 80;
+      const minC = Number(appState.rubric.C.min) || 70;
+
+      let grade = 'D';
+      let template = appState.rubric.D.deskripsi;
+      if (num >= minA) {
+        grade = 'A';
+        template = appState.rubric.A.deskripsi;
+      } else if (num >= minB) {
+        grade = 'B';
+        template = appState.rubric.B.deskripsi;
+      } else if (num >= minC) {
+        grade = 'C';
+        template = appState.rubric.C.deskripsi;
+      }
+
+      const keterangan = template.replace(/\{surat\}/gi, surahName);
+      return {
+        score: num,
+        grade,
+        interval: `${grade} (${num})`,
+        keterangan
+      };
     }
 
+    // =========================================================================
+    // 5. PENGATURAN SURAT (TANPA BATAS) & RUBRIK DESKRIPSI
+    // =========================================================================
     function toggleRubricPanel() {
-      const panel = document.getElementById('rubric-panel');
-      panel.classList.toggle('hidden');
+      document.getElementById('rubric-panel').classList.toggle('hidden');
+    }
+
+    function toggleBulkSuratModal() {
+      document.getElementById('bulk-surat-box').classList.toggle('hidden');
     }
 
     function renderRubricAndSuratEditors() {
-      // Editor Daftar Surat
-      const suratBox = document.getElementById('surat-list-editor');
-      suratBox.innerHTML = appState.suratList.map((surat, i) => `
+      document.getElementById('badge-surat-count').textContent = appState.suratList.length;
+
+      const suratContainer = document.getElementById('surat-list-editor');
+      suratContainer.innerHTML = appState.suratList.map((s, idx) => `
         <div class="flex items-center gap-1.5 bg-white border border-gray-200 rounded-xl px-2.5 py-1.5">
-          <span class="text-xs font-bold text-olive-700 w-5">${i + 1}.</span>
-          <input type="text" value="${escapeHtml(surat.nama)}"
-            oninput="updateSuratName(${i}, this.value)"
-            class="flex-1 min-w-0 text-xs font-semibold text-gray-800 outline-none" />
-          ${appState.suratList.length > 1 ? `
-            <button type="button" onclick="removeSuratItem(${i})" class="text-gray-400 hover:text-red-600 text-xs font-bold px-1" title="Hapus baris surat">&times;</button>
-          ` : ''}
+          <span class="text-[11px] font-bold text-gray-400 w-5 shrink-0">${idx + 1}.</span>
+          <input type="text" value="${escapeHtml(s.nama)}"
+            oninput="updateSuratName(${idx}, this.value)"
+            class="w-full text-xs font-semibold text-gray-800 bg-transparent outline-none focus:text-olive-700"
+            placeholder="Nama Surat..." />
+          <button type="button" onclick="removeSuratItem(${idx})" class="text-gray-400 hover:text-red-600 font-bold text-xs px-1" title="Hapus surat">&times;</button>
         </div>
       `).join('');
 
-      // Editor Rubrik A, B, C, D
-      const ranges = { A: '90–100', B: '80–89', C: '70–79', D: '0–69' };
+      const grades = [
+        { code: 'A', label: 'Predikat A (90–100)', badge: 'bg-emerald-100 text-emerald-800' },
+        { code: 'B', label: 'Predikat B (80–89)', badge: 'bg-blue-100 text-blue-800' },
+        { code: 'C', label: 'Predikat C (70–79)', badge: 'bg-amber-100 text-amber-800' },
+        { code: 'D', label: 'Predikat D (0–69)', badge: 'bg-rose-100 text-rose-800' }
+      ];
+
       const rubricGrid = document.getElementById('rubric-grid');
-      rubricGrid.innerHTML = ['A', 'B', 'C', 'D'].map(grade => `
-        <div class="bg-white border border-gray-200 rounded-xl p-3 space-y-1.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-olive-800">Predikat ${grade} (${ranges[grade]})</span>
+      rubricGrid.innerHTML = grades.map(g => {
+        const rule = appState.rubric[g.code];
+        return `
+          <div class="bg-white border border-gray-200 rounded-xl p-3 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${g.badge}">${g.label}</span>
+              ${g.code !== 'D' ? `
+                <label class="text-[11px] text-gray-500 flex items-center gap-1">
+                  Min:
+                  <input type="number" min="0" max="100" value="${rule.min}"
+                    onchange="updateRubricField('${g.code}', 'min', this.value)"
+                    class="w-12 px-1.5 py-0.5 text-center font-bold border border-gray-300 rounded text-xs" />
+                </label>
+              ` : '<span class="text-[11px] text-gray-400">Bawah Min C</span>'}
+            </div>
+            <textarea rows="2" oninput="updateRubricField('${g.code}', 'deskripsi', this.value)"
+              class="w-full p-2 text-xs text-gray-700 border border-gray-200 rounded-lg focus:border-olive-600 outline-none resize-none">${escapeHtml(rule.deskripsi)}</textarea>
           </div>
-          <textarea rows="3" oninput="updateRubricText('${grade}', this.value)"
-            class="w-full p-2 text-xs text-gray-700 border border-gray-200 rounded-lg focus:border-olive-600 outline-none resize-none">${escapeHtml(appState.rubric[grade].deskripsi)}</textarea>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
-    function updateSuratName(idx, newName) {
-      appState.suratList[idx].nama = newName;
+    function updateSuratName(idx, val) {
+      if (!appState.suratList[idx]) return;
+      appState.suratList[idx].nama = val;
       saveStateToStorage();
       renderStudentsTable();
       renderA4Preview();
@@ -894,21 +929,24 @@
 
     function addSuratItem() {
       const nextNum = appState.suratList.length + 1;
-      const newKey = 'surat_' + Date.now();
-      appState.suratList.push({ id: 's-' + nextNum, key: newKey, nama: `Surat ${nextNum}` });
-      appState.students.forEach(st => {
-        if (!st.scores) st.scores = {};
-        st.scores[newKey] = null;
+      const newKey = `surat_${Date.now()}_${nextNum}`;
+      appState.suratList.push({
+        id: `s_${Date.now()}_${nextNum}`,
+        key: newKey,
+        nama: `Surat ke-${nextNum}`
       });
       saveStateToStorage();
       renderRubricAndSuratEditors();
       renderStudentsTable();
       renderA4Preview();
-      showToast('Baris surat baru ditambahkan ke tabel rapor.', 'success');
+      showToast(`Surat ke-${nextNum} ditambahkan!`, 'success');
     }
 
     function removeSuratItem(idx) {
-      if (appState.suratList.length <= 1) return;
+      if (appState.suratList.length <= 1) {
+        showToast('Minimal harus ada 1 surat di dalam tabel rapor.', 'warning');
+        return;
+      }
       appState.suratList.splice(idx, 1);
       saveStateToStorage();
       renderRubricAndSuratEditors();
@@ -916,8 +954,39 @@
       renderA4Preview();
     }
 
-    function updateRubricText(grade, val) {
-      appState.rubric[grade].deskripsi = val;
+    function applyBulkSurat(replaceAll) {
+      const raw = document.getElementById('bulk-surat-input').value.trim();
+      if (!raw) {
+        showToast('Tuliskan atau tempel daftar nama surat terlebih dahulu.', 'warning');
+        return;
+      }
+      const lines = raw.split(/\r?\n/).map(l => l.replace(/^\d+[\.\)\-\s]+/, '').trim()).filter(Boolean);
+      if (lines.length === 0) return;
+
+      const added = lines.map((name, i) => ({
+        id: `s_${Date.now()}_${i}`,
+        key: `surat_${Date.now()}_${i}`,
+        nama: name
+      }));
+
+      if (replaceAll) {
+        appState.suratList = added;
+      } else {
+        appState.suratList = appState.suratList.concat(added);
+      }
+
+      document.getElementById('bulk-surat-input').value = '';
+      toggleBulkSuratModal();
+      saveStateToStorage();
+      renderRubricAndSuratEditors();
+      renderStudentsTable();
+      renderA4Preview();
+      showToast(`${added.length} surat berhasil dimasukkan ke daftar rapor!`, 'success');
+    }
+
+    function updateRubricField(gradeCode, field, val) {
+      if (!appState.rubric[gradeCode]) return;
+      appState.rubric[gradeCode][field] = field === 'min' ? Number(val) : val;
       saveStateToStorage();
       renderA4Preview();
     }
@@ -927,228 +996,271 @@
       saveStateToStorage();
       renderRubricAndSuratEditors();
       renderA4Preview();
-      showToast('Kalimat deskripsi dikembalikan ke standar rubrik UNDAQ.', 'info');
-    }
-
-    function handleCustomLogoUpload(e) {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        appState.meta.customLogoDataUrl = ev.target.result;
-        saveStateToStorage();
-        renderA4Preview();
-        showToast('Logo khusus berhasil diperbarui pada kop surat.', 'success');
-      };
-      reader.readAsDataURL(file);
-    }
-
-    async function handleDocxTemplateUpload(e) {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      if (!file.name.toLowerCase().endsWith('.docx')) {
-        showToast('Mohon pilih file Microsoft Word berformat .docx', 'error');
-        return;
-      }
-      try {
-        const buffer = await file.arrayBuffer();
-        const zip = await JSZip.loadAsync(buffer);
-        if (!zip.file('word/document.xml')) {
-          throw new Error('Struktur word/document.xml tidak ditemukan');
-        }
-        appState.uploadedDocxBuffer = buffer;
-        appState.uploadedDocxName = file.name;
-
-        document.getElementById('upload-docx-btn-label').textContent = 'Ganti Template .docx';
-        document.getElementById('template-mode-status').innerHTML = `<strong>Template Word Anda Aktif:</strong> ${escapeHtml(file.name)} (Isian otomatis masuk langsung ke dalam file ini saat diunduh).`;
-        document.getElementById('clear-uploaded-docx-btn').classList.remove('hidden');
-        showToast(`Template "${file.name}" berhasil dimuat!`, 'success');
-      } catch (err) {
-        console.error(err);
-        showToast('File .docx tidak dapat dibaca. Pastikan file tidak rusak.', 'error');
-      }
-    }
-
-    function clearUploadedDocx() {
-      appState.uploadedDocxBuffer = null;
-      appState.uploadedDocxName = '';
-      document.getElementById('docx-template-input').value = '';
-      document.getElementById('upload-docx-btn-label').textContent = 'Unggah Template .docx';
-      document.getElementById('template-mode-status').innerHTML = `<strong>Mode Aktif:</strong> Template Presisi UNDAQ Kelas 3 (Bawaan Aplikasi — A4, Kop UNDAQ, Header #00B0F0, Times New Roman).`;
-      document.getElementById('clear-uploaded-docx-btn').classList.add('hidden');
-      showToast('Kembali menggunakan template presisi bawaan aplikasi.', 'info');
+      showToast('Kalimat deskripsi dikembalikan ke rubrik resmi UNDAQ.', 'info');
     }
 
     // =========================================================================
-    // 7. TABEL INPUT DATA & NILAI SISWA
+    // 6. TABEL INPUT DATA & NILAI SISWA
     // =========================================================================
     function setFilterGroup(group) {
       appState.filterGroup = group;
-      ['all', 'k1', 'k2'].forEach(k => {
-        const btn = document.getElementById(`btn-filter-${k}`);
-        const isActive = (k === 'all' && group === 'ALL') ||
-                         (k === 'k1' && group === 'Kelompok 1') ||
-                         (k === 'k2' && group === 'Kelompok 2');
-        btn.className = isActive
-          ? 'px-3 py-1 rounded-lg font-semibold bg-white text-olive-800 shadow-2xs transition'
-          : 'px-3 py-1 rounded-lg font-medium text-gray-600 hover:text-gray-900 transition';
-      });
+      const btnAll = document.getElementById('btn-filter-all');
+      const btnK1 = document.getElementById('btn-filter-k1');
+      const btnK2 = document.getElementById('btn-filter-k2');
+
+      const activeCls = 'px-3 py-1 rounded-lg font-semibold bg-white text-olive-800 shadow-2xs transition';
+      const inactiveCls = 'px-3 py-1 rounded-lg font-medium text-gray-600 hover:text-gray-900 transition';
+
+      btnAll.className = group === 'ALL' ? activeCls : inactiveCls;
+      btnK1.className = group === 'Kelompok 1' ? activeCls : inactiveCls;
+      btnK2.className = group === 'Kelompok 2' ? activeCls : inactiveCls;
+
       renderStudentsTable();
     }
 
-    function getVisibleStudents() {
+    function getFilteredStudents() {
       if (appState.filterGroup === 'ALL') return appState.students;
-      return appState.students.filter(s => s.kelompok === appState.filterGroup);
+      return appState.students.filter(s => (s.kelompok || 'Kelompok 1') === appState.filterGroup);
     }
 
     function renderStudentsTable() {
+      const total = appState.students.length;
+      const k1Count = appState.students.filter(s => (s.kelompok || 'Kelompok 1') === 'Kelompok 1').length;
+      const k2Count = appState.students.filter(s => s.kelompok === 'Kelompok 2').length;
+
+      document.getElementById('badge-total-students').textContent = `${total} Siswa`;
+      document.getElementById('btn-filter-all').textContent = `Semua (${total})`;
+      document.getElementById('btn-filter-k1').textContent = `Kelompok 1 (${k1Count})`;
+      document.getElementById('btn-filter-k2').textContent = `Kelompok 2 (${k2Count})`;
+
       const thead = document.getElementById('students-thead');
-      const tbody = document.getElementById('students-tbody');
-      const visible = getVisibleStudents();
-
-      document.getElementById('badge-total-students').textContent = `${appState.students.length} Siswa`;
-
-      const suratHeaders = appState.suratList.map(s => `
-        <th class="py-2.5 px-2 text-center w-24 font-bold">${escapeHtml(s.nama)}</th>
+      const surahHeaders = appState.suratList.map((s, idx) => `
+        <th class="py-2.5 px-2 text-center font-bold min-w-[95px]">
+          <div class="truncate max-w-[110px] mx-auto" title="${escapeHtml(s.nama)}">${idx + 1}. ${escapeHtml(s.nama)}</div>
+        </th>
       `).join('');
 
       thead.innerHTML = `
         <tr>
-          <th class="py-2.5 px-2 text-center w-10 font-bold">No</th>
-          <th class="py-2.5 px-3 min-w-[210px] font-bold">Nama Lengkap Siswa</th>
-          ${suratHeaders}
-          <th class="py-2.5 px-2 text-center w-14 font-bold">Aksi</th>
+          <th class="py-2.5 px-3 w-10 text-center font-bold">No</th>
+          <th class="py-2.5 px-3 min-w-[200px] font-bold">Nama Lengkap Siswa</th>
+          <th class="py-2.5 px-2 w-28 font-bold">Kelompok</th>
+          ${surahHeaders}
+          <th class="py-2.5 px-2 w-12 text-center font-bold">Aksi</th>
         </tr>
       `;
 
-      tbody.innerHTML = visible.map((student, rowIdx) => {
-        const isSelected = student.id === appState.selectedStudentId;
-        const scoreInputs = appState.suratList.map((surat, colIdx) => {
-          const val = student.scores?.[surat.key] ?? '';
-          const letter = computeGradeLetter(val);
-          const badge = letter ? `<span class="text-[10px] font-bold text-olive-700">${letter}</span>` : '';
+      const filtered = getFilteredStudents();
+      const tbody = document.getElementById('students-tbody');
+      tbody.innerHTML = filtered.map((stu, idx) => {
+        const isSelected = stu.id === appState.selectedStudentId;
+        const scoreCells = appState.suratList.map((s, sIdx) => {
+          const rawVal = stu.scores && stu.scores[s.key] !== null && stu.scores[s.key] !== undefined ? stu.scores[s.key] : '';
+          const evalObj = evaluateSurahGrade(rawVal, s.nama);
+          const badgeCls = {
+            A: 'text-emerald-700 bg-emerald-50',
+            B: 'text-blue-700 bg-blue-50',
+            C: 'text-amber-700 bg-amber-50',
+            D: 'text-rose-700 bg-rose-50',
+            '': 'text-gray-400 bg-gray-100'
+          }[evalObj.grade];
+
           return `
-            <td class="py-2 px-1.5 text-center">
-              <div class="flex items-center justify-center gap-1">
-                <input type="number" min="0" max="100" value="${val}"
-                  oninput="onStudentScoreChange('${student.id}', '${surat.key}', this.value)"
-                  onkeydown="onTableKeydown(event, ${rowIdx}, ${colIdx + 1})"
-                  data-r="${rowIdx}" data-c="${colIdx + 1}"
+            <td class="py-1.5 px-1.5 text-center">
+              <div class="inline-flex items-center gap-1 bg-white border border-gray-200 rounded-lg px-1.5 py-0.5 focus-within:border-olive-600">
+                <input type="number" min="0" max="100"
+                  data-stu-id="${stu.id}" data-s-idx="${sIdx}"
+                  value="${rawVal}"
+                  oninput="updateStudentScore('${stu.id}', '${s.key}', this.value, this)"
+                  onkeydown="handleScoreKeydown(event, '${stu.id}', ${sIdx})"
                   placeholder="-"
-                  class="w-14 px-1.5 py-1.5 text-xs sm:text-sm text-center font-bold bg-white border border-gray-200 rounded-lg focus:border-olive-600 focus:ring-2 focus:ring-olive-500/20 outline-none" />
-                ${badge}
+                  class="w-11 text-center text-xs font-bold text-gray-900 bg-transparent outline-none" />
+                <span class="grade-pill text-[10px] font-bold px-1.5 py-0.5 rounded ${badgeCls}">${evalObj.grade || '-'}</span>
               </div>
             </td>
           `;
         }).join('');
 
         return `
-          <tr onclick="selectStudentPreview('${student.id}')"
-            class="cursor-pointer transition ${isSelected ? 'bg-olive-50/90' : 'hover:bg-gray-50'}">
-            <td class="py-2 px-2 text-center text-xs font-semibold text-gray-400">${rowIdx + 1}</td>
-            <td class="py-2 px-2.5">
-              <input type="text" value="${escapeHtml(student.nama)}"
-                oninput="onStudentNameChange('${student.id}', this.value)"
-                onkeydown="onTableKeydown(event, ${rowIdx}, 0)"
-                data-r="${rowIdx}" data-c="0"
-                placeholder="Ketik nama siswa..."
-                class="w-full px-2.5 py-1.5 text-xs sm:text-sm font-medium text-gray-900 bg-white border border-gray-200 rounded-lg focus:border-olive-600 focus:ring-2 focus:ring-olive-500/20 outline-none" />
+          <tr onclick="selectStudentPreview('${stu.id}')" class="cursor-pointer transition ${isSelected ? 'bg-olive-50/90' : 'hover:bg-gray-50'}">
+            <td class="py-2 px-3 text-center text-xs font-semibold text-gray-500">${idx + 1}</td>
+            <td class="py-2 px-2">
+              <input type="text" value="${escapeHtml(stu.nama)}"
+                onclick="event.stopPropagation(); selectStudentPreview('${stu.id}')"
+                oninput="updateStudentName('${stu.id}', this.value)"
+                class="w-full px-2.5 py-1 text-xs sm:text-sm font-semibold text-gray-900 bg-white border border-gray-200 rounded-lg focus:border-olive-600 outline-none"
+                placeholder="Nama siswa..." />
             </td>
-            ${scoreInputs}
+            <td class="py-2 px-2">
+              <select onclick="event.stopPropagation()" onchange="updateStudentGroup('${stu.id}', this.value)"
+                class="w-full px-2 py-1 text-xs font-medium bg-white border border-gray-200 rounded-lg outline-none focus:border-olive-600">
+                <option value="Kelompok 1" ${(stu.kelompok || 'Kelompok 1') === 'Kelompok 1' ? 'selected' : ''}>Kelompok 1</option>
+                <option value="Kelompok 2" ${stu.kelompok === 'Kelompok 2' ? 'selected' : ''}>Kelompok 2</option>
+              </select>
+            </td>
+            ${scoreCells}
             <td class="py-2 px-2 text-center">
-              <button type="button" onclick="removeStudentRow('${student.id}', event)"
-                class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition" title="Hapus siswa">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-              </button>
+              <button type="button" onclick="event.stopPropagation(); deleteStudentRow('${stu.id}')" class="p-1 text-gray-400 hover:text-red-600 rounded-lg" title="Hapus siswa">&times;</button>
             </td>
           </tr>
         `;
       }).join('');
+
+      syncPreviewStudentDropdown();
     }
 
-    function onTableKeydown(e, r, c) {
-      if (e.key !== 'Enter') return;
-      e.preventDefault();
-      const maxCol = appState.suratList.length;
-      if (c < maxCol) {
-        const nextCell = document.querySelector(`input[data-r="${r}"][data-c="${c + 1}"]`);
-        if (nextCell) { nextCell.focus(); nextCell.select(); }
-      } else {
-        const nextRow = document.querySelector(`input[data-r="${r + 1}"][data-c="0"]`);
-        if (nextRow) { nextRow.focus(); nextRow.select(); }
-      }
-    }
-
-    function onStudentNameChange(id, val) {
-      const st = appState.students.find(s => s.id === id);
-      if (!st) return;
-      st.nama = val;
-      appState.selectedStudentId = id;
+    function updateStudentName(stuId, val) {
+      const stu = appState.students.find(s => s.id === stuId);
+      if (!stu) return;
+      stu.nama = val;
       saveStateToStorage();
       syncPreviewStudentDropdown();
-      renderA4Preview();
+      if (appState.selectedStudentId === stuId || appState.viewMode === 'all') {
+        renderA4Preview();
+      }
     }
 
-    function onStudentScoreChange(id, suratKey, rawVal) {
-      const st = appState.students.find(s => s.id === id);
-      if (!st) return;
-      if (!st.scores) st.scores = {};
-
-      if (rawVal === '') {
-        st.scores[suratKey] = null;
-      } else {
-        let num = Number(rawVal);
-        if (!Number.isNaN(num)) {
-          num = Math.max(0, Math.min(100, num));
-          st.scores[suratKey] = num;
-        }
-      }
-      appState.selectedStudentId = id;
+    function updateStudentGroup(stuId, val) {
+      const stu = appState.students.find(s => s.id === stuId);
+      if (!stu) return;
+      stu.kelompok = val;
       saveStateToStorage();
-      renderA4Preview();
+      renderStudentsTable();
+    }
+
+    function updateStudentScore(stuId, surahKey, val, inputEl) {
+      const stu = appState.students.find(s => s.id === stuId);
+      if (!stu) return;
+      if (!stu.scores) stu.scores = {};
+      stu.scores[surahKey] = val === '' ? null : Number(val);
+
+      const surahObj = appState.suratList.find(s => s.key === surahKey);
+      const evalObj = evaluateSurahGrade(stu.scores[surahKey], surahObj ? surahObj.nama : '');
+      const pill = inputEl && inputEl.parentElement ? inputEl.parentElement.querySelector('.grade-pill') : null;
+      if (pill) {
+        const badgeCls = {
+          A: 'text-emerald-700 bg-emerald-50',
+          B: 'text-blue-700 bg-blue-50',
+          C: 'text-amber-700 bg-amber-50',
+          D: 'text-rose-700 bg-rose-50',
+          '': 'text-gray-400 bg-gray-100'
+        }[evalObj.grade];
+        pill.className = `grade-pill text-[10px] font-bold px-1.5 py-0.5 rounded ${badgeCls}`;
+        pill.textContent = evalObj.grade || '-';
+      }
+
+      saveStateToStorage();
+      if (appState.selectedStudentId === stuId || appState.viewMode === 'all') {
+        renderA4Preview();
+      }
+    }
+
+    function handleScoreKeydown(e, stuId, sIdx) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const filtered = getFilteredStudents();
+      const curRow = filtered.findIndex(s => s.id === stuId);
+
+      if (sIdx + 1 < appState.suratList.length) {
+        const nextInput = document.querySelector(`input[data-stu-id="${stuId}"][data-s-idx="${sIdx + 1}"]`);
+        if (nextInput) {
+          nextInput.focus();
+          nextInput.select();
+        }
+      } else if (curRow + 1 < filtered.length) {
+        const nextStu = filtered[curRow + 1];
+        selectStudentPreview(nextStu.id);
+        setTimeout(() => {
+          const nextInput = document.querySelector(`input[data-stu-id="${nextStu.id}"][data-s-idx="0"]`);
+          if (nextInput) {
+            nextInput.focus();
+            nextInput.select();
+          }
+        }, 20);
+      }
     }
 
     function addNewStudentRow() {
+      const newId = `stu-${Date.now()}`;
       const scores = {};
       appState.suratList.forEach(s => { scores[s.key] = null; });
-      const newStu = {
-        id: 'stu-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
-        kelompok: 'Kelompok 2',
+      appState.students.push({
+        id: newId,
+        kelompok: appState.filterGroup === 'Kelompok 2' ? 'Kelompok 2' : 'Kelompok 1',
         nama: '',
         scores
-      };
-      appState.students.push(newStu);
-      appState.selectedStudentId = newStu.id;
+      });
+      appState.selectedStudentId = newId;
       saveStateToStorage();
       renderStudentsTable();
       renderA4Preview();
-      showToast('Baris siswa baru ditambahkan.', 'success');
+      showToast('Baris siswa baru ditambahkan.', 'info');
     }
 
-    function removeStudentRow(id, ev) {
-      if (ev) ev.stopPropagation();
+    function deleteStudentRow(stuId) {
       if (appState.students.length <= 1) {
-        showToast('Minimal harus ada 1 siswa.', 'warning');
+        showToast('Minimal harus tersisa 1 baris siswa.', 'warning');
         return;
       }
-      appState.students = appState.students.filter(s => s.id !== id);
-      if (appState.selectedStudentId === id) {
+      appState.students = appState.students.filter(s => s.id !== stuId);
+      if (appState.selectedStudentId === stuId) {
         appState.selectedStudentId = appState.students[0].id;
       }
       saveStateToStorage();
       renderStudentsTable();
       renderA4Preview();
-      showToast('Data siswa dihapus.', 'info');
     }
 
     function toggleBulkPasteModal() {
       document.getElementById('bulk-paste-box').classList.toggle('hidden');
     }
 
+    function applyBulkPaste(replaceAll) {
+      const raw = document.getElementById('bulk-paste-input').value.trim();
+      if (!raw) {
+        showToast('Tempelkan daftar nama dan nilai terlebih dahulu.', 'warning');
+        return;
+      }
+      const lines = raw.split(/\r?\n/).filter(l => l.trim() !== '');
+      const parsed = [];
+
+      lines.forEach((line, idx) => {
+        const parts = line.split(/[,|\t;]+/).map(p => p.trim()).filter(Boolean);
+        if (parts.length === 0) return;
+        const nama = parts[0];
+        const scores = {};
+        appState.suratList.forEach((s, sIdx) => {
+          const valRaw = parts[sIdx + 1];
+          const num = valRaw !== undefined ? parseFloat(valRaw.replace(/[^0-9.]/g, '')) : NaN;
+          scores[s.key] = !isNaN(num) ? num : null;
+        });
+        parsed.push({
+          id: `stu-${Date.now()}-${idx}`,
+          kelompok: appState.filterGroup === 'Kelompok 2' ? 'Kelompok 2' : 'Kelompok 1',
+          nama,
+          scores
+        });
+      });
+
+      if (parsed.length === 0) return;
+
+      if (replaceAll) {
+        appState.students = parsed;
+      } else {
+        appState.students = appState.students.concat(parsed);
+      }
+
+      appState.selectedStudentId = appState.students[0].id;
+      document.getElementById('bulk-paste-input').value = '';
+      toggleBulkPasteModal();
+      saveStateToStorage();
+      renderStudentsTable();
+      renderA4Preview();
+      showToast(`${parsed.length} siswa berhasil ditambahkan!`, 'success');
+    }
+
     // =========================================================================
-    // 7B. INPUT DARI FOTO DAFTAR NILAI (SCAN OCR VIA GEMINI VISION API)
+    // 7. INPUT DARI FOTO NILAI (OCR VISION AI) & TEMPLATE DOCX UPLOAD
     // =========================================================================
     function togglePhotoScanPanel() {
       document.getElementById('photo-scan-box').classList.toggle('hidden');
@@ -1171,42 +1283,123 @@
     }
 
     function handleScorePhotoSelect(event) {
-      const file = event.target.files?.[0];
+      const file = event.target.files[0];
       if (!file) return;
-      if (!file.type.startsWith('image/')) {
-        showToast('Mohon unggah file gambar (JPG, PNG, atau WEBP).', 'error');
-        return;
-      }
-
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = function(e) {
         const dataUrl = e.target.result;
         const parts = dataUrl.split(',');
         appState.selectedPhotoMime = file.type || 'image/jpeg';
         appState.selectedPhotoBase64 = parts[1] || '';
 
-        const prevImg = document.getElementById('score-photo-preview');
-        const placeholder = document.getElementById('photo-upload-placeholder');
-        prevImg.src = dataUrl;
-        prevImg.classList.remove('hidden');
-        placeholder.classList.add('hidden');
-
+        document.getElementById('photo-upload-placeholder').classList.add('hidden');
+        const img = document.getElementById('score-photo-preview');
+        img.src = dataUrl;
+        img.classList.remove('hidden');
         document.getElementById('photo-file-name').textContent = file.name;
         document.getElementById('btn-clear-photo').classList.remove('hidden');
-        document.getElementById('photo-ocr-status').textContent = 'Foto siap dibaca. Klik tombol "Baca Foto & Masukkan Nilai Otomatis" untuk mengekstrak nama dan nilai.';
       };
       reader.readAsDataURL(file);
     }
 
     function clearSelectedPhoto() {
       appState.selectedPhotoBase64 = '';
-      appState.selectedPhotoMime = 'image/jpeg';
       document.getElementById('score-photo-input').value = '';
-      document.getElementById('score-photo-preview').src = '';
       document.getElementById('score-photo-preview').classList.add('hidden');
       document.getElementById('photo-upload-placeholder').classList.remove('hidden');
       document.getElementById('photo-file-name').textContent = 'Belum ada foto dipilih';
       document.getElementById('btn-clear-photo').classList.add('hidden');
+    }
+
+    async function extractScoresFromPhoto() {
+      if (!appState.selectedPhotoBase64) {
+        showToast('Pilih foto lembar daftar nilai terlebih dahulu.', 'warning');
+        return;
+      }
+
+      const apiKey = appState.geminiApiKey;
+      const statusEl = document.getElementById('photo-ocr-status');
+      const btn = document.getElementById('btn-run-photo-ocr');
+
+      if (!apiKey) {
+        statusEl.innerHTML = '<span class="text-amber-700 font-semibold">Masukkan Gemini API Key pada kolom di atas untuk memproses OCR foto secara otomatis, atau klik "Muat Data Lengkap Kelas 3A (25 Siswa)".</span>';
+        showToast('Masukkan Gemini API Key terlebih dahulu untuk fitur scan foto.', 'info');
+        return;
+      }
+
+      btn.disabled = true;
+      statusEl.textContent = 'Sedang membaca tulisan tangan dan nilai dari foto...';
+
+      try {
+        const surahNames = appState.suratList.map(s => s.nama).join(', ');
+        const prompt = `Ekstrak daftar nama siswa dan angka nilai ujian munaqosyah dari gambar ini. Daftar surat berurutan: [${surahNames}]. Kembalikan HANYA JSON valid berbentuk array objek: [{"nama": "Nama Siswa", "kelompok": "Kelompok 1 atau Kelompok 2", "nilai": [96, 90, 88]}]. Gunakan null jika nilai kosong.`;
+
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                { inline_data: { mime_type: appState.selectedPhotoMime, data: appState.selectedPhotoBase64 } }
+              ]
+            }]
+          })
+        });
+
+        const json = await resp.json();
+        const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const cleaned = rawText.replace(/```json|```/g, '').trim();
+        const rows = JSON.parse(cleaned);
+
+        if (!Array.isArray(rows) || rows.length === 0) {
+          throw new Error('Tidak ada baris siswa yang terbaca dari foto.');
+        }
+
+        const targetGroup = document.getElementById('scan-target-group').value;
+        const mergeMode = document.getElementById('scan-merge-mode').value;
+
+        const mapped = rows.map((r, i) => {
+          const scores = {};
+          appState.suratList.forEach((s, sIdx) => {
+            const v = Array.isArray(r.nilai) ? r.nilai[sIdx] : null;
+            scores[s.key] = (v !== null && v !== undefined && !isNaN(Number(v))) ? Number(v) : null;
+          });
+          return {
+            id: `stu-ocr-${Date.now()}-${i}`,
+            kelompok: targetGroup !== 'AUTO' ? targetGroup : (r.kelompok || 'Kelompok 1'),
+            nama: (r.nama || '').trim(),
+            scores
+          };
+        }).filter(x => x.nama);
+
+        if (mergeMode === 'replace') {
+          appState.students = mapped;
+        } else if (mergeMode === 'append') {
+          appState.students = appState.students.concat(mapped);
+        } else {
+          mapped.forEach(item => {
+            const existing = appState.students.find(s => s.nama.toLowerCase() === item.nama.toLowerCase());
+            if (existing) {
+              existing.scores = { ...existing.scores, ...item.scores };
+            } else {
+              appState.students.push(item);
+            }
+          });
+        }
+
+        saveStateToStorage();
+        renderStudentsTable();
+        renderA4Preview();
+        statusEl.innerHTML = `<span class="text-olive-700 font-bold">Berhasil mengekstrak ${mapped.length} data siswa dari foto!</span>`;
+        showToast(`${mapped.length} data siswa berhasil dibaca dari foto!`, 'success');
+      } catch (err) {
+        console.error(err);
+        statusEl.innerHTML = `<span class="text-red-600 font-semibold">Gagal membaca foto: ${escapeHtml(err.message)}</span>`;
+        showToast('Gagal membaca foto. Pastikan API Key valid dan foto terlihat jelas.', 'error');
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     function loadSampleClass3AData() {
@@ -1215,411 +1408,241 @@
       saveStateToStorage();
       renderStudentsTable();
       renderA4Preview();
-      showToast('25 data siswa Kelas 3A (3 AROFAH) berhasil dimuat ulang!', 'success');
+      showToast('Data lengkap 25 siswa Kelas 3A (3 AROFAH) berhasil dimuat!', 'success');
     }
 
-    async function callGeminiVisionWithRetry(payload, apiKey) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const delays = [1000, 2000, 4000];
-      let lastError = null;
-
-      for (let attempt = 0; attempt <= delays.length; attempt++) {
-        try {
-          const response = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          if (!response.ok) {
-            const errText = await response.text();
-            throw new Error(`HTTP ${response.status}: ${errText}`);
-          }
-          return await response.json();
-        } catch (err) {
-          lastError = err;
-          if (attempt < delays.length) {
-            await new Promise(r => setTimeout(r, delays[attempt]));
-          }
-        }
-      }
-      throw lastError;
-    }
-
-    async function extractScoresFromPhoto() {
-      if (!appState.selectedPhotoBase64) {
-        showToast('Silakan pilih atau unggah foto daftar nilai terlebih dahulu.', 'warning');
-        return;
-      }
-
-      const btn = document.getElementById('btn-run-photo-ocr');
-      const statusEl = document.getElementById('photo-ocr-status');
-      const origHtml = btn.innerHTML;
-      btn.disabled = true;
-      btn.innerHTML = `<span class="animate-spin inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full"></span><span>Membaca Foto Daftar Nilai...</span>`;
-      statusEl.textContent = 'Sedang memindai tabel nama siswa dan angka nilai pada foto...';
-
-      const suratNames = appState.suratList.map((s, i) => `nilai_${i + 1} (${s.nama})`).join(', ');
-      const promptText = `
-Anda adalah asisten administrasi sekolah yang sangat teliti dalam membaca foto lembar rekap nilai ujian munaqosyah Al-Qur'an.
-Bacalah seluruh tabel nama siswa dan nilai-nilai pada foto ini (termasuk tulisan tangan di dalam kotak/kurung seperti "A (96)" -> ambil angka 96-nya; jika kolom nilai kosong, isi null).
-Jika gambar berorientasi miring/vertikal, putar secara mental dan baca semua kelompok (misal Kelompok 1 dan Kelompok 2) secara lengkap.
-Kolom surat berurutan: ${suratNames}.
-Kembalikan JSON array berisi objek dengan properti:
-- "nama": string (nama lengkap siswa)
-- "kelompok": string (misal "Kelompok 1" atau "Kelompok 2" jika tertera di tabel, atau "")
-- "nilai_1": number atau null
-- "nilai_2": number atau null
-- "nilai_3": number atau null
-- "nilai_4": number atau null
-      `.trim();
-
-      const payload = {
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              { text: promptText },
-              {
-                inlineData: {
-                  mimeType: appState.selectedPhotoMime,
-                  data: appState.selectedPhotoBase64
-                }
-              }
-            ]
-          }
-        ],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: 'ARRAY',
-            items: {
-              type: 'OBJECT',
-              properties: {
-                nama: { type: 'STRING' },
-                kelompok: { type: 'STRING' },
-                nilai_1: { type: 'NUMBER', nullable: true },
-                nilai_2: { type: 'NUMBER', nullable: true },
-                nilai_3: { type: 'NUMBER', nullable: true },
-                nilai_4: { type: 'NUMBER', nullable: true }
-              },
-              required: ['nama']
-            }
-          }
-        }
-      };
-
-      try {
-        const apiKey = appState.geminiApiKey || '';
-        const result = await callGeminiVisionWithRetry(payload, apiKey);
-        const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!rawJson) {
-          throw new Error('Respons pembacaan foto kosong.');
-        }
-
-        const extractedList = JSON.parse(rawJson);
-        if (!Array.isArray(extractedList) || extractedList.length === 0) {
-          showToast('Tidak ditemukan daftar nama siswa pada foto tersebut.', 'warning');
-          statusEl.textContent = 'Tidak ada baris siswa yang terdeteksi. Coba foto yang lebih terang dan tegak.';
-          return;
-        }
-
-        const targetGroup = document.getElementById('scan-target-group').value;
-        const mergeMode = document.getElementById('scan-merge-mode').value;
-
-        const mappedRecords = extractedList
-          .filter(item => item && typeof item.nama === 'string' && item.nama.trim() !== '')
-          .map((item, idx) => {
-            const scores = {};
-            appState.suratList.forEach((surat, sIdx) => {
-              const rawScore = item[`nilai_${sIdx + 1}`];
-              if (rawScore !== null && rawScore !== undefined && !Number.isNaN(Number(rawScore))) {
-                scores[surat.key] = Math.max(0, Math.min(100, Math.round(Number(rawScore))));
-              } else {
-                scores[surat.key] = null;
-              }
-            });
-            const grp = targetGroup !== 'AUTO'
-              ? targetGroup
-              : (item.kelompok && item.kelompok.trim() ? item.kelompok.trim() : 'Kelompok 1');
-            return {
-              id: 'ocr-' + Date.now() + '-' + idx,
-              kelompok: grp,
-              nama: item.nama.trim(),
-              scores
-            };
-          });
-
-        if (mergeMode === 'replace') {
-          appState.students = mappedRecords;
-        } else if (mergeMode === 'append') {
-          appState.students = appState.students.concat(mappedRecords);
-        } else {
-          // update_or_append: cocokkan nama yang mirip (case-insensitive) untuk memperbarui nilainya, atau tambah baru
-          mappedRecords.forEach(rec => {
-            const normName = rec.nama.toLowerCase().replace(/\s+/g, ' ');
-            const existing = appState.students.find(s => s.nama.toLowerCase().replace(/\s+/g, ' ') === normName);
-            if (existing) {
-              if (!existing.scores) existing.scores = {};
-              appState.suratList.forEach(surat => {
-                if (rec.scores[surat.key] !== null) {
-                  existing.scores[surat.key] = rec.scores[surat.key];
-                }
-              });
-            } else {
-              appState.students.push(rec);
-            }
-          });
-        }
-
-        if (appState.students.length > 0) {
-          appState.selectedStudentId = appState.students[0].id;
-        }
+    function handleCustomLogoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        appState.meta.customLogoDataUrl = e.target.result;
         saveStateToStorage();
-        renderStudentsTable();
         renderA4Preview();
-
-        statusEl.textContent = `Berhasil membaca ${mappedRecords.length} data siswa dari foto dan menyimpannya ke tabel!`;
-        showToast(`Sukses! ${mappedRecords.length} siswa dari foto berhasil dimasukkan ke tabel.`, 'success');
-      } catch (err) {
-        console.error(err);
-        statusEl.textContent = 'Pembacaan foto membutuhkan Gemini API Key yang aktif atau koneksi internet stabil. Silakan isi Gemini API Key di kolom atas atau gunakan tombol Muat Data Kelas 3A.';
-        showToast('Gagal membaca foto otomatis. Periksa koneksi atau masukkan Gemini API Key.', 'error');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = origHtml;
-      }
+        showToast('Logo UNDAQ kustom berhasil dipasang pada kop rapor!', 'success');
+      };
+      reader.readAsDataURL(file);
     }
 
-    function applyBulkPaste(replaceAll) {
-      const text = document.getElementById('bulk-paste-input').value.trim();
-      if (!text) {
-        showToast('Tempel daftar nama dan nilai terlebih dahulu.', 'warning');
-        return;
-      }
-      const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
-      const parsed = lines.map((line, i) => {
-        const parts = line.split(/[,|\t;]+/).map(p => p.trim());
-        const scores = {};
-        appState.suratList.forEach((surat, sIdx) => {
-          const rawScore = parts[sIdx + 1];
-          const num = rawScore !== undefined && rawScore !== '' ? Number(rawScore.replace(/[^0-9.]/g, '')) : NaN;
-          scores[surat.key] = !Number.isNaN(num) ? Math.max(0, Math.min(100, num)) : null;
-        });
-        return {
-          id: 'bulk-' + Date.now() + '-' + i,
-          kelompok: 'Kelompok 2',
-          nama: parts[0] || '',
-          scores
-        };
-      }).filter(item => item.nama !== '');
+    function handleDocxTemplateUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        appState.uploadedDocxArrayBuffer = e.target.result;
+        appState.uploadedDocxName = file.name;
+        document.getElementById('upload-docx-btn-label').textContent = 'Ganti Template .docx';
+        document.getElementById('template-mode-status').innerHTML = `<strong>Mode Aktif:</strong> Template Word Unggahan (<span class="font-bold text-olive-700">${escapeHtml(file.name)}</span>) — Pengisian XML Langsung.`;
+        document.getElementById('clear-uploaded-docx-btn').classList.remove('hidden');
+        showToast(`Template "${file.name}" siap diisi otomatis!`, 'success');
+      };
+      reader.readAsArrayBuffer(file);
+    }
 
-      if (parsed.length === 0) {
-        showToast('Format tidak dikenali. Gunakan pemisah koma atau Tab.', 'error');
-        return;
-      }
-
-      if (replaceAll) {
-        appState.students = parsed;
-      } else {
-        appState.students = appState.students.concat(parsed);
-      }
-      appState.selectedStudentId = appState.students[0].id;
-      document.getElementById('bulk-paste-input').value = '';
-      toggleBulkPasteModal();
-      saveStateToStorage();
-      renderStudentsTable();
-      renderA4Preview();
-      showToast(`${parsed.length} siswa berhasil dimuat ke tabel!`, 'success');
+    function clearUploadedDocx() {
+      appState.uploadedDocxArrayBuffer = null;
+      appState.uploadedDocxName = '';
+      document.getElementById('docx-template-input').value = '';
+      document.getElementById('upload-docx-btn-label').textContent = 'Unggah Template .docx';
+      document.getElementById('template-mode-status').innerHTML = `<strong>Mode Aktif:</strong> Template Presisi UNDAQ Kelas 3 (Bawaan Aplikasi — A4, Kop UNDAQ, Header #00B0F0, Times New Roman).`;
+      document.getElementById('clear-uploaded-docx-btn').classList.add('hidden');
+      showToast('Kembali menggunakan template bawaan aplikasi.', 'info');
     }
 
     // =========================================================================
-    // 8. PRATINJAU A4 PRESISI (100% IDENTIK TEMPLATE UNDAQ KLS 3)
+    // 8. PRATINJAU A4 MULTI-HALAMAN (TANPA BATAS SURAT)
     // =========================================================================
-    function renderSingleA4SheetHtml(student) {
-      const nama = escapeHtml((student?.nama || '').trim());
-      const kelas = escapeHtml((appState.meta.kelas || '').trim());
-      const semester = escapeHtml((appState.meta.semester || '').trim());
-      const kepsek = escapeHtml((appState.meta.kepsek || '').trim());
-      const guru = escapeHtml((appState.meta.guru || '').trim());
-
-      const rowsHtml = appState.suratList.map((surat, idx) => {
-        const sc = student?.scores ? student.scores[surat.key] : null;
-        const intervalStr = escapeHtml(formatIntervalText(sc));
-        const ketStr = escapeHtml(formatDescriptionText(sc, surat.nama));
-        return `
-          <tr style="height: 1.15cm;">
-            <td style="width: 1.07cm; border: 1px solid #000000; padding: 6px 4px; text-align: center; vertical-align: middle; font-size: 12pt; line-height: 1.25;">
-              ${idx + 1}
-            </td>
-            <td style="width: 5.00cm; border: 1px solid #000000; padding: 6px 8px; text-align: left; vertical-align: middle; font-size: 12pt; line-height: 1.25;">
-              ${escapeHtml(surat.nama)}
-            </td>
-            <td style="width: 4.27cm; border: 1px solid #000000; padding: 6px 6px; text-align: center; vertical-align: middle; font-size: 12pt; line-height: 1.25;">
-              ${intervalStr}
-            </td>
-            <td style="width: 8.15cm; border: 1px solid #000000; padding: 6px 8px; text-align: left; vertical-align: middle; font-size: 12pt; line-height: 1.22;">
-              ${ketStr}
-            </td>
-          </tr>
-        `;
-      }).join('');
-
+    function getUndaqLogoHtml() {
+      if (appState.meta.customLogoDataUrl) {
+        return `<img src="${appState.meta.customLogoDataUrl}" alt="Logo UNDAQ" style="width: 55.6mm; height: auto; max-height: 16mm; object-fit: contain; display: block;" />`;
+      }
       return `
-        <div class="a4-document">
-          <div>
-            <!-- 1 & 2. KOP SURAT & GARIS PEMBATAS HORIZONTAL 1 PT -->
-            <div style="display: flex; align-items: center; gap: 10px; border-bottom: 1pt solid #000000; padding-bottom: 8px; margin-bottom: 18px;">
-              <div style="width: 5.65cm; flex-shrink: 0; display: flex; align-items: center; justify-content: flex-start;">
-                ${getUndaqVectorSvg('5.56cm', '1.51cm')}
-              </div>
-              <div style="flex: 1; text-align: left;">
-                <div style="font-family: 'Times New Roman', Times, serif; font-size: 22pt; font-weight: bold; color: #000000; line-height: 1.08; letter-spacing: 0.2px;">
-                  UNIT DAKWAH DAN AL QUR'AN
-                </div>
-                <div style="font-family: 'Times New Roman', Times, serif; font-size: 18pt; font-weight: bold; color: #2E74B5; line-height: 1.12; margin-top: 2px;">
-                  SD ISLAM AL AZHAR 40 YPKS CILEGON
-                </div>
-                <div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; font-weight: normal; color: #000000; line-height: 1.15; margin-top: 2px;">
-                  JL. KH. Yasin Beji No.51 Komp. PT. Krakatau Steel Cilegon
-                </div>
-              </div>
-            </div>
+        <svg viewBox="0 0 560 152" xmlns="http://www.w3.org/2000/svg" style="width: 55.6mm; height: auto; display: block;">
+          <polygon points="282,2 287,16 302,16 290,25 294,39 282,30 270,39 274,25 262,16 277,16" fill="#2E3192"/>
+          <path d="M18,46 H58 L46,104 C44,112 49,115 57,115 H67 L81,46 H121 L104,126 C102,135 95,139 85,139 H22 C10,139 4,132 7,120 Z" fill="#009846"/>
+          <path d="M135,34 H214 C226,34 232,41 229,53 L211,139 H171 L186,66 C188,59 183,56 175,56 H166 L149,139 H109 Z" fill="#2E3192"/>
+          <path d="M244,20 H324 C338,20 345,28 342,42 L324,121 C321,133 313,139 299,139 H219 Z M282,44 L267,115 H285 C292,115 296,111 298,104 L309,55 C311,48 307,44 300,44 Z" fill="#2E3192"/>
+          <path d="M358,34 H437 C449,34 455,41 452,53 L434,139 H394 L400,111 H376 L370,139 H330 L348,53 C351,41 355,34 358,34 Z M381,91 H404 L410,63 C411,57 408,55 401,55 H394 C389,55 386,57 385,63 Z" fill="#2E3192"/>
+          <path d="M469,46 H554 L533,148 H493 L497,131 H465 C454,131 449,124 452,112 L463,62 C465,51 467,46 469,46 Z M493,110 H502 L511,68 H498 C493,68 490,71 489,76 L484,101 C483,107 486,110 493,110 Z" fill="#009846"/>
+          <text x="280" y="150" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="14.5" letter-spacing="2.2" fill="#2E3192">UNIT DAKWAH DAN AL-QUR'AN</text>
+        </svg>
+      `;
+    }
 
-            <!-- 3. IDENTITAS SISWA (TITIK DUA SEJAJAR LURUS) -->
-            <div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000000; line-height: 1.35; margin-bottom: 16px;">
-              <div style="display: flex; align-items: baseline;">
-                <span style="display: inline-block; width: 2.35cm;">Nama</span>
-                <span>: ${nama}</span>
-              </div>
-              <div style="display: flex; align-items: baseline; margin-top: 2px;">
-                <span style="display: inline-block; width: 2.35cm;">Kelas</span>
-                <span>: ${kelas}</span>
-              </div>
-              <div style="display: flex; align-items: baseline; margin-top: 2px;">
-                <span style="display: inline-block; width: 2.35cm;">Semester</span>
-                <span>: ${semester}</span>
-              </div>
-            </div>
-
-            <!-- 4. TABEL UTAMA 4 KOLOM (HEADER BIRU #00B0F0) -->
-            <table style="width: 100%; table-layout: fixed; border-collapse: collapse; font-family: 'Times New Roman', Times, serif; color: #000000;">
-              <thead>
-                <tr style="height: 1.08cm; background-color: #00B0F0;">
-                  <th style="width: 1.07cm; border: 1px solid #000000; background-color: #00B0F0; font-size: 16pt; font-weight: bold; text-align: center; vertical-align: middle; padding: 4px;">
-                    No
-                  </th>
-                  <th style="width: 5.00cm; border: 1px solid #000000; background-color: #00B0F0; font-size: 16pt; font-weight: bold; text-align: center; vertical-align: middle; padding: 4px;">
-                    Nama Surat
-                  </th>
-                  <th style="width: 4.27cm; border: 1px solid #000000; background-color: #00B0F0; font-size: 16pt; font-weight: bold; text-align: center; vertical-align: middle; padding: 4px;">
-                    Interval
-                  </th>
-                  <th style="width: 8.15cm; border: 1px solid #000000; background-color: #00B0F0; font-size: 16pt; font-weight: bold; text-align: center; vertical-align: middle; padding: 4px;">
-                    Keterangan
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                ${rowsHtml}
-              </tbody>
-            </table>
-
-            <!-- 5. BAGIAN KETERANGAN NILAI (JARAK ~0.5 CM DI BAWAH TABEL) -->
-            <div style="margin-top: 0.5cm; font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000000; line-height: 1.35;">
-              <div style="display: flex;">
-                <span style="display: inline-block; width: 2.35cm;">Keterangan:</span>
-                <span style="display: inline-block; width: 0.65cm;">A</span>
-                <span>= 90-100</span>
-              </div>
-              <div style="display: flex;">
-                <span style="display: inline-block; width: 2.35cm;"></span>
-                <span style="display: inline-block; width: 0.65cm;">B</span>
-                <span>= 80-89</span>
-              </div>
-              <div style="display: flex;">
-                <span style="display: inline-block; width: 2.35cm;"></span>
-                <span style="display: inline-block; width: 0.65cm;">C</span>
-                <span>= 70-79</span>
-              </div>
-              <div style="display: flex;">
-                <span style="display: inline-block; width: 2.35cm;"></span>
-                <span style="display: inline-block; width: 0.65cm;">D</span>
-                <span>= 0-69</span>
-              </div>
-            </div>
+    function renderKopHtml() {
+      return `
+        <div style="display: flex; align-items: center; gap: 3.5mm; border-bottom: 1pt solid #000000; padding-bottom: 2.5mm;">
+          <div style="width: 57mm; flex-shrink: 0;">
+            ${getUndaqLogoHtml()}
           </div>
-
-          <!-- 6 & 7. BAGIAN TANDA TANGAN DUA KOLOM SEJAJAR DI BAGIAN BAWAH HALAMAN -->
-          <div style="width: 100%; font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000000; padding-bottom: 6mm;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-              <div style="width: 58%; padding-left: 6mm;">
-                <div>Mengetahui,</div>
-                <div>Kepala Sekolah</div>
-                <div style="height: 3.4cm;"></div>
-                <div>${kepsek}</div>
-              </div>
-              <div style="width: 42%; padding-left: 8mm;">
-                <div>&nbsp;</div>
-                <div>Guru PAQ</div>
-                <div style="height: 3.4cm;"></div>
-                <div>${guru}</div>
-              </div>
-            </div>
+          <div style="flex: 1; text-align: left; line-height: 1.12;">
+            <div style="font-size: 21pt; font-weight: bold; color: #000000; letter-spacing: 0.2px;">UNIT DAKWAH DAN AL QUR'AN</div>
+            <div style="font-size: 17.5pt; font-weight: bold; color: #2E74B5; margin-top: 1px;">SD ISLAM AL AZHAR 40 YPKS CILEGON</div>
+            <div style="font-size: 11.5pt; font-weight: normal; color: #000000; margin-top: 2px;">JL. KH. Yasin Beji No.51 Komp. PT. Krakatau Steel Cilegon</div>
           </div>
         </div>
       `;
     }
 
-    function syncPreviewStudentDropdown() {
-      const select = document.getElementById('select-preview-student');
-      if (!select) return;
-      select.innerHTML = appState.students.map((st, idx) => {
-        const label = (st.nama || '').trim() || `(Siswa ${idx + 1} - Kosong)`;
-        return `<option value="${st.id}" ${st.id === appState.selectedStudentId ? 'selected' : ''}>${idx + 1}. ${escapeHtml(label)}</option>`;
+    function renderTableHeaderHtml() {
+      return `
+        <thead>
+          <tr style="background-color: #00B0F0; height: 10.8mm;">
+            <th style="width: 10.7mm; border: 1px solid #000000; font-size: 15pt; font-weight: bold; text-align: center; vertical-align: middle; padding: 1.5mm;">No</th>
+            <th style="width: 50mm; border: 1px solid #000000; font-size: 15pt; font-weight: bold; text-align: center; vertical-align: middle; padding: 1.5mm;">Nama Surat</th>
+            <th style="width: 42.7mm; border: 1px solid #000000; font-size: 15pt; font-weight: bold; text-align: center; vertical-align: middle; padding: 1.5mm;">Interval</th>
+            <th style="width: 81.2mm; border: 1px solid #000000; font-size: 15pt; font-weight: bold; text-align: center; vertical-align: middle; padding: 1.5mm;">Keterangan</th>
+          </tr>
+        </thead>
+      `;
+    }
+
+    function buildSingleStudentPagesHtml(student) {
+      const nama = escapeHtml(student.nama || '');
+      const kelas = escapeHtml(appState.meta.kelas || '');
+      const semester = escapeHtml(appState.meta.semester || '');
+      const kepsek = escapeHtml(appState.meta.kepsek || '');
+      const guru = escapeHtml(appState.meta.guru || '');
+
+      const rowsData = appState.suratList.map((s, idx) => {
+        const rawScore = student.scores ? student.scores[s.key] : null;
+        const evalObj = evaluateSurahGrade(rawScore, s.nama);
+        return {
+          no: idx + 1,
+          namaSurat: escapeHtml(s.nama),
+          interval: escapeHtml(evalObj.interval),
+          keterangan: escapeHtml(evalObj.keterangan),
+          estLines: Math.max(2, Math.ceil((evalObj.keterangan || '').length / 44))
+        };
+      });
+
+      // Paginate dynamically so 40+ surahs flow cleanly across multiple A4 sheets
+      const pages = [];
+      let currentRows = [];
+      let usedHeightMm = 0;
+
+      rowsData.forEach((row, idx) => {
+        const isFirstPage = pages.length === 0;
+        const isLastItem = idx === rowsData.length - 1;
+        // Available table body height in mm: first page has identity block; last page needs legend + signature
+        const maxHeightFirstWithFooter = 112;
+        const maxHeightFirstNoFooter = 185;
+        const maxHeightNextWithFooter = 145;
+        const maxHeightNextNoFooter = 215;
+
+        const rowHeightMm = Math.max(10.5, row.estLines * 5.2 + 4);
+        const limit = isFirstPage
+          ? (isLastItem ? maxHeightFirstWithFooter : maxHeightFirstNoFooter)
+          : (isLastItem ? maxHeightNextWithFooter : maxHeightNextNoFooter);
+
+        if (currentRows.length > 0 && usedHeightMm + rowHeightMm > limit) {
+          pages.push(currentRows);
+          currentRows = [row];
+          usedHeightMm = rowHeightMm;
+        } else {
+          currentRows.push(row);
+          usedHeightMm += rowHeightMm;
+        }
+      });
+
+      if (currentRows.length > 0) {
+        pages.push(currentRows);
+      }
+
+      // Check if last page still needs overflow sheet for Keterangan + Tanda Tangan
+      const lastPageRows = pages[pages.length - 1] || [];
+      const lastUsedMm = lastPageRows.reduce((acc, r) => acc + Math.max(10.5, r.estLines * 5.2 + 4), 0);
+      const lastLimit = pages.length === 1 ? 115 : 148;
+      if (lastUsedMm > lastLimit) {
+        pages.push([]); // dedicated final page for legend & signature
+      }
+
+      return pages.map((pageRows, pIdx) => {
+        const isFirst = pIdx === 0;
+        const isLast = pIdx === pages.length - 1;
+
+        const identityHtml = isFirst ? `
+          <div style="margin-top: 5mm; margin-bottom: 4.5mm; font-size: 12pt; line-height: 1.45;">
+            <div style="display: flex;"><span style="width: 24mm; display: inline-block;">Nama</span><span>: ${nama}</span></div>
+            <div style="display: flex;"><span style="width: 24mm; display: inline-block;">Kelas</span><span>: ${kelas}</span></div>
+            <div style="display: flex;"><span style="width: 24mm; display: inline-block;">Semester</span><span>: ${semester}</span></div>
+          </div>
+        ` : `<div style="height: 4mm;"></div>`;
+
+        const tableHtml = pageRows.length > 0 ? `
+          <table style="width: 100%; border-collapse: collapse; table-layout: fixed; color: #000000;">
+            ${renderTableHeaderHtml()}
+            <tbody>
+              ${pageRows.map(r => `
+                <tr style="min-height: 10.5mm;">
+                  <td style="border: 1px solid #000000; font-size: 12pt; text-align: center; vertical-align: middle; padding: 2mm 1.5mm;">${r.no}</td>
+                  <td style="border: 1px solid #000000; font-size: 12pt; text-align: left; vertical-align: middle; padding: 2mm 2.5mm;">${r.namaSurat}</td>
+                  <td style="border: 1px solid #000000; font-size: 12pt; text-align: center; vertical-align: middle; padding: 2mm 1.5mm;">${r.interval}</td>
+                  <td style="border: 1px solid #000000; font-size: 11.5pt; text-align: left; vertical-align: middle; padding: 2mm 2.5mm; line-height: 1.28;">${r.keterangan}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        ` : '';
+
+        const footerSectionHtml = isLast ? `
+          <div style="margin-top: 5mm; font-size: 12pt; line-height: 1.4;">
+            <div style="display: flex;"><span style="width: 24mm;">Keterangan:</span><span style="width: 6mm;">A</span><span>= 90-100</span></div>
+            <div style="display: flex;"><span style="width: 24mm;"></span><span style="width: 6mm;">B</span><span>= 80-89</span></div>
+            <div style="display: flex;"><span style="width: 24mm;"></span><span style="width: 6mm;">C</span><span>= 70-79</span></div>
+            <div style="display: flex;"><span style="width: 24mm;"></span><span style="width: 6mm;">D</span><span>= 0-69</span></div>
+          </div>
+
+          <div style="margin-top: auto; padding-top: 10mm; padding-bottom: 4mm; display: flex; justify-content: space-between; font-size: 12pt; line-height: 1.35;">
+            <div style="width: 55%;">
+              <div>Mengetahui,</div>
+              <div>Kepala Sekolah</div>
+              <div style="height: 26mm;"></div>
+              <div>${kepsek}</div>
+            </div>
+            <div style="width: 40%;">
+              <div>&nbsp;</div>
+              <div>Guru PAQ</div>
+              <div style="height: 26mm;"></div>
+              <div>${guru}</div>
+            </div>
+          </div>
+        ` : `
+          <div style="margin-top: auto; text-align: right; font-size: 10pt; font-style: italic; color: #4b5563;">
+            Bersambung ke halaman ${pIdx + 2}...
+          </div>
+        `;
+
+        return `
+          <div class="a4-document" data-student-id="${student.id}" data-page="${pIdx + 1}">
+            <div>
+              ${renderKopHtml()}
+              ${identityHtml}
+              ${tableHtml}
+            </div>
+            ${footerSectionHtml}
+          </div>
+        `;
       }).join('');
     }
 
     function renderA4Preview() {
-      syncPreviewStudentDropdown();
       const target = document.getElementById('a4-render-target');
       if (!target) return;
 
       if (appState.viewMode === 'all') {
-        const validStudents = appState.students.filter(s => (s.nama || '').trim() !== '');
-        const list = validStudents.length > 0 ? validStudents : appState.students.slice(0, 1);
-        target.innerHTML = list.map(st => renderSingleA4SheetHtml(st)).join('');
+        target.innerHTML = appState.students.map(s => buildSingleStudentPagesHtml(s)).join('');
       } else {
-        const current = appState.students.find(s => s.id === appState.selectedStudentId) || appState.students[0];
-        if (!current) {
-          target.innerHTML = '';
-          return;
-        }
-        appState.selectedStudentId = current.id;
-        target.innerHTML = renderSingleA4SheetHtml(current);
+        const stu = appState.students.find(s => s.id === appState.selectedStudentId) || appState.students[0];
+        target.innerHTML = stu ? buildSingleStudentPagesHtml(stu) : '';
       }
     }
 
-    function selectStudentPreview(id) {
-      if (appState.selectedStudentId === id && appState.viewMode === 'single') return;
-      appState.selectedStudentId = id;
+    function selectStudentPreview(stuId) {
+      appState.selectedStudentId = stuId;
+      saveStateToStorage();
       renderStudentsTable();
       renderA4Preview();
-    }
-
-    function onSelectPreviewStudent(id) {
-      appState.selectedStudentId = id;
-      renderStudentsTable();
-      renderA4Preview();
-    }
-
-    function navigateStudent(delta) {
-      const idx = appState.students.findIndex(s => s.id === appState.selectedStudentId);
-      const nextIdx = idx + delta;
-      if (nextIdx >= 0 && nextIdx < appState.students.length) {
-        appState.selectedStudentId = appState.students[nextIdx].id;
-        renderStudentsTable();
-        renderA4Preview();
-      }
     }
 
     function setViewMode(mode) {
@@ -1631,18 +1654,237 @@ Kembalikan JSON array berisi objek dengan properti:
       if (mode === 'single') {
         btnSingle.className = 'px-3 py-1.5 rounded-lg font-bold bg-white text-olive-800 shadow-2xs transition';
         btnAll.className = 'px-3 py-1.5 rounded-lg font-semibold text-gray-600 hover:text-gray-900 transition';
-        nav.classList.remove('hidden');
+        nav.classList.remove('opacity-50', 'pointer-events-none');
       } else {
         btnAll.className = 'px-3 py-1.5 rounded-lg font-bold bg-white text-olive-800 shadow-2xs transition';
         btnSingle.className = 'px-3 py-1.5 rounded-lg font-semibold text-gray-600 hover:text-gray-900 transition';
-        nav.classList.add('hidden');
+        nav.classList.add('opacity-50', 'pointer-events-none');
       }
       renderA4Preview();
     }
 
+    function navigateStudent(delta) {
+      const idx = appState.students.findIndex(s => s.id === appState.selectedStudentId);
+      const nextIdx = idx + delta;
+      if (nextIdx >= 0 && nextIdx < appState.students.length) {
+        selectStudentPreview(appState.students[nextIdx].id);
+      }
+    }
+
+    function syncPreviewStudentDropdown() {
+      const sel = document.getElementById('select-preview-student');
+      if (!sel) return;
+      sel.innerHTML = appState.students.map((s, idx) => `
+        <option value="${s.id}" ${s.id === appState.selectedStudentId ? 'selected' : ''}>
+          ${idx + 1}. ${escapeHtml(s.nama || '(Tanpa Nama)')}
+        </option>
+      `).join('');
+    }
+
+    function onSelectPreviewStudent(stuId) {
+      selectStudentPreview(stuId);
+    }
+
     // =========================================================================
-    // 9A. GENERATE FILE .DOCX ASLI (MEMPERTAHANKAN XML / MENGISI PLACEHOLDER)
+    // 9. EKSPOR PDF PRESISI A4 (SATUAN & GABUNGAN)
     // =========================================================================
+    async function renderSheetsToPdf(targetStudents, filename) {
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+      const offscreen = document.createElement('div');
+      offscreen.style.position = 'fixed';
+      offscreen.style.left = '-10000px';
+      offscreen.style.top = '0';
+      offscreen.style.background = '#ffffff';
+      document.body.appendChild(offscreen);
+
+      try {
+        let isFirstPdfPage = true;
+        for (const stu of targetStudents) {
+          offscreen.innerHTML = buildSingleStudentPagesHtml(stu);
+          const sheets = offscreen.querySelectorAll('.a4-document');
+          for (const sheet of sheets) {
+            const canvas = await html2canvas(sheet, {
+              scale: 2,
+              useCORS: true,
+              backgroundColor: '#ffffff'
+            });
+            const imgData = canvas.toDataURL('image/jpeg', 0.96);
+            if (!isFirstPdfPage) {
+              pdf.addPage('a4', 'portrait');
+            }
+            pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297);
+            isFirstPdfPage = false;
+          }
+        }
+        pdf.save(filename);
+      } finally {
+        document.body.removeChild(offscreen);
+      }
+    }
+
+    async function exportSingleStudentPdf() {
+      const stu = appState.students.find(s => s.id === appState.selectedStudentId) || appState.students[0];
+      if (!stu) return;
+      const btn = document.getElementById('btn-export-pdf-single');
+      const prevHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.textContent = 'Membuat PDF...';
+      try {
+        const safeName = (stu.nama || 'Siswa').replace(/[^a-zA-Z0-9_\- ]/g, '').replace(/\s+/g, '_');
+        await renderSheetsToPdf([stu], `Rapor_UNDAQ_${safeName}.pdf`);
+        showToast(`PDF rapor untuk ${stu.nama || 'siswa'} berhasil diunduh!`, 'success');
+      } catch (e) {
+        console.error(e);
+        showToast('Gagal membuat PDF.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = prevHtml;
+      }
+    }
+
+    async function exportAllStudentsPdf() {
+      const valid = appState.students.filter(s => (s.nama || '').trim() !== '');
+      if (valid.length === 0) {
+        showToast('Belum ada nama siswa yang terisi.', 'warning');
+        return;
+      }
+      const btn = document.getElementById('btn-export-pdf-all');
+      const prevHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.textContent = `Merender ${valid.length} Siswa ke PDF...`;
+      try {
+        const safeKelas = (appState.meta.kelas || 'Kelas_3').replace(/[^a-zA-Z0-9_\-]/g, '_');
+        await renderSheetsToPdf(valid, `Rapor_Gabungan_UNDAQ_${safeKelas}.pdf`);
+        showToast(`PDF gabungan ${valid.length} siswa berhasil diunduh!`, 'success');
+      } catch (e) {
+        console.error(e);
+        showToast('Gagal membuat PDF gabungan.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = prevHtml;
+      }
+    }
+
+    // =========================================================================
+    // 9B. EKSPOR WORD (.DOCX) — TEMPLATE UNGGAHAN & GENERATE XML NATIVE
+    // =========================================================================
+    function buildPlaceholderMap(student) {
+      const map = {
+        '{nama}': student.nama || '',
+        '{kelas}': appState.meta.kelas || '',
+        '{semester}': appState.meta.semester || '',
+        '{kepsek}': appState.meta.kepsek || '',
+        '{guru}': appState.meta.guru || ''
+      };
+      appState.suratList.forEach((s, idx) => {
+        const n = idx + 1;
+        const rawScore = student.scores ? student.scores[s.key] : null;
+        const evalObj = evaluateSurahGrade(rawScore, s.nama);
+        map[`{surat_${n}}`] = s.nama;
+        map[`{interval_${n}}`] = evalObj.interval;
+        map[`{ket_${n}}`] = evalObj.keterangan;
+        map[`{nilai_${n}}`] = evalObj.score !== null ? String(evalObj.score) : '';
+        map[`{predikat_${n}}`] = evalObj.grade;
+      });
+      return map;
+    }
+
+    async function buildDocxBlobForStudent(student) {
+      if (appState.uploadedDocxArrayBuffer) {
+        const zip = await JSZip.loadAsync(appState.uploadedDocxArrayBuffer);
+        const xmlFile = zip.file('word/document.xml');
+        if (xmlFile) {
+          let xmlText = await xmlFile.async('string');
+          const map = buildPlaceholderMap(student);
+          Object.keys(map).forEach(tag => {
+            const escapedTag = tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            xmlText = xmlText.replace(new RegExp(escapedTag, 'g'), escapeXml(map[tag]));
+          });
+          zip.file('word/document.xml', xmlText);
+        }
+        return await zip.generateAsync({
+          type: 'blob',
+          mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        });
+      }
+
+      // Built-in native .docx package with multi-page table repeat header (<w:tblHeader/>) & <w:cantSplit/>
+      const zip = new JSZip();
+      zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+          <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+          <Default Extension="xml" ContentType="application/xml"/>
+          <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+        </Types>`);
+      zip.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+          <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+        </Relationships>`);
+
+      const rowsXml = appState.suratList.map((s, idx) => {
+        const rawScore = student.scores ? student.scores[s.key] : null;
+        const evalObj = evaluateSurahGrade(rawScore, s.nama);
+        return `
+          <w:tr>
+            <w:trPr><w:cantSplit/></w:trPr>
+            <w:tc><w:tcPr><w:tcW w:w="607" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>${idx + 1}</w:t></w:r></w:p></w:tc>
+            <w:tc><w:tcPr><w:tcW w:w="2835" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>${escapeXml(s.nama)}</w:t></w:r></w:p></w:tc>
+            <w:tc><w:tcPr><w:tcW w:w="2421" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>${escapeXml(evalObj.interval)}</w:t></w:r></w:p></w:tc>
+            <w:tc><w:tcPr><w:tcW w:w="4621" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>${escapeXml(evalObj.keterangan)}</w:t></w:r></w:p></w:tc>
+          </w:tr>
+        `;
+      }).join('');
+
+      const docXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+          <w:body>
+            <w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="8" w:space="4" w:color="000000"/></w:pBdr></w:pPr>
+              <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="40"/></w:rPr><w:t>UNIT DAKWAH DAN AL QUR'AN</w:t></w:r>
+              <w:r><w:br/><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:color w:val="2E74B5"/><w:sz w:val="34"/></w:rPr><w:t>SD ISLAM AL AZHAR 40 YPKS CILEGON</w:t></w:r>
+              <w:r><w:br/><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>JL. KH. Yasin Beji No.51 Komp. PT. Krakatau Steel Cilegon</w:t></w:r>
+            </w:p>
+            <w:p><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Nama : ${escapeXml(student.nama || '')}</w:t></w:r></w:p>
+            <w:p><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Kelas : ${escapeXml(appState.meta.kelas || '')}</w:t></w:r></w:p>
+            <w:p><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Semester : ${escapeXml(appState.meta.semester || '')}</w:t></w:r></w:p>
+            <w:tbl>
+              <w:tblPr>
+                <w:tblW w:w="10484" w:type="dxa"/>
+                <w:tblBorders>
+                  <w:top w:val="single" w:sz="6" w:color="000000"/>
+                  <w:left w:val="single" w:sz="6" w:color="000000"/>
+                  <w:bottom w:val="single" w:sz="6" w:color="000000"/>
+                  <w:right w:val="single" w:sz="6" w:color="000000"/>
+                  <w:insideH w:val="single" w:sz="6" w:color="000000"/>
+                  <w:insideV w:val="single" w:sz="6" w:color="000000"/>
+                </w:tblBorders>
+              </w:tblPr>
+              <w:tr>
+                <w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>
+                <w:tc><w:tcPr><w:tcW w:w="607" w:type="dxa"/><w:shd w:val="clear" w:fill="00B0F0"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="32"/></w:rPr><w:t>No</w:t></w:r></w:p></w:tc>
+                <w:tc><w:tcPr><w:tcW w:w="2835" w:type="dxa"/><w:shd w:val="clear" w:fill="00B0F0"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="32"/></w:rPr><w:t>Nama Surat</w:t></w:r></w:p></w:tc>
+                <w:tc><w:tcPr><w:tcW w:w="2421" w:type="dxa"/><w:shd w:val="clear" w:fill="00B0F0"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="32"/></w:rPr><w:t>Interval</w:t></w:r></w:p></w:tc>
+                <w:tc><w:tcPr><w:tcW w:w="4621" w:type="dxa"/><w:shd w:val="clear" w:fill="00B0F0"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="32"/></w:rPr><w:t>Keterangan</w:t></w:r></w:p></w:tc>
+              </w:tr>
+              ${rowsXml}
+            </w:tbl>
+            <w:p><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Keterangan: A = 90-100 | B = 80-89 | C = 70-79 | D = 0-69</w:t></w:r></w:p>
+            <w:p><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Mengetahui, Kepala Sekolah: ${escapeXml(appState.meta.kepsek || '')} — Guru PAQ: ${escapeXml(appState.meta.guru || '')}</w:t></w:r></w:p>
+            <w:sectPr>
+              <w:pgSz w:w="11906" w:h="16838"/>
+              <w:pgMar w:top="720" w:right="720" w:bottom="850" w:left="720"/>
+            </w:sectPr>
+          </w:body>
+        </w:document>`;
+
+      zip.file('word/document.xml', docXml);
+      return await zip.generateAsync({
+        type: 'blob',
+        mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      });
+    }
+
     function triggerDownloadBlob(blob, filename) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1651,652 +1893,163 @@ Kembalikan JSON array berisi objek dengan properti:
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-    }
-
-    function replacePlaceholdersInWordXml(xmlStr, map) {
-      let updated = xmlStr.replace(/\{([a-zA-Z0-9_]+)\}/g, (fullMatch, key) => {
-        const lowerKey = key.toLowerCase();
-        if (Object.prototype.hasOwnProperty.call(map, lowerKey)) {
-          return escapeXml(map[lowerKey]);
-        }
-        return fullMatch;
-      });
-
-      updated = updated.replace(/\{((?:<[^>]+>|\s)*[a-zA-Z0-9_]+(?:<[^>]+>|\s)*)\}/g, (fullMatch, inner) => {
-        const cleanKey = inner.replace(/<[^>]+>/g, '').trim().toLowerCase();
-        if (Object.prototype.hasOwnProperty.call(map, cleanKey)) {
-          return escapeXml(map[cleanKey]);
-        }
-        return fullMatch;
-      });
-
-      return updated;
-    }
-
-    function dataUrlToUint8Array(dataUrl) {
-      const base64 = dataUrl.split(',')[1] || '';
-      const binary = atob(base64);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) {
-        bytes[i] = binary.charCodeAt(i);
-      }
-      return bytes;
-    }
-
-    async function buildBuiltInDocxZip(studentOrNull) {
-      const zip = new JSZip();
-      const logoPngDataUrl = await renderUndaqLogoToPngDataUrl();
-      const hasLogo = Boolean(logoPngDataUrl);
-
-      const map = studentOrNull
-        ? buildStudentPlaceholderMap(studentOrNull)
-        : {
-            nama: '{nama}',
-            kelas: '{kelas}',
-            semester: '{semester}',
-            kepala_sekolah: appState.meta.kepsek,
-            guru_paq: appState.meta.guru
-          };
-
-      appState.suratList.forEach((surat, idx) => {
-        const n = idx + 1;
-        if (!studentOrNull) {
-          map[`interval_${n}`] = `{interval_${n}}`;
-          map[`ket_${n}`] = `{ket_${n}}`;
-        }
-      });
-
-      zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-  <Default Extension="xml" ContentType="application/xml"/>
-  <Default Extension="png" ContentType="image/png"/>
-  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
-</Types>`);
-
-      zip.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
-</Relationships>`);
-
-      zip.file('word/_rels/document.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  ${hasLogo ? '<Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo_undaq.png"/>' : ''}
-</Relationships>`);
-
-      if (hasLogo) {
-        zip.file('word/media/logo_undaq.png', dataUrlToUint8Array(logoPngDataUrl));
-      }
-
-      const logoDrawingXml = hasLogo ? `
-        <w:drawing>
-          <wp:inline distT="0" distB="0" distL="0" distR="0" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
-            <wp:extent cx="2001600" cy="543600"/>
-            <wp:docPr id="1" name="Logo UNDAQ"/>
-            <a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
-              <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
-                <pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
-                  <pic:nvPicPr>
-                    <pic:cNvPr id="0" name="logo_undaq.png"/>
-                    <pic:cNvPicPr/>
-                  </pic:nvPicPr>
-                  <pic:blipFill>
-                    <a:blip r:embed="rIdLogo" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/>
-                    <a:stretch><a:fillRect/></a:stretch>
-                  </pic:blipFill>
-                  <pic:spPr>
-                    <a:xfrm><a:off x="0" y="0"/><a:ext cx="2001600" cy="543600"/></a:xfrm>
-                    <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
-                  </pic:spPr>
-                </pic:pic>
-              </a:graphicData>
-            </a:graphic>
-          </wp:inline>
-        </w:drawing>` : `<w:t>UNDAQ</w:t>`;
-
-      const dataRowsXml = appState.suratList.map((surat, idx) => {
-        const n = idx + 1;
-        const intervalVal = escapeXml(map[`interval_${n}`] || '');
-        const ketVal = escapeXml(map[`ket_${n}`] || '');
-        return `
-          <w:tr>
-            <w:trPr><w:trHeight w:val="650" w:hRule="atLeast"/></w:trPr>
-            <w:tc>
-              <w:tcPr><w:tcW w:w="607" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>
-              <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>
-                <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>${n}</w:t></w:r>
-              </w:p>
-            </w:tc>
-            <w:tc>
-              <w:tcPr><w:tcW w:w="2835" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>
-              <w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="0"/></w:pPr>
-                <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>${escapeXml(surat.nama)}</w:t></w:r>
-              </w:p>
-            </w:tc>
-            <w:tc>
-              <w:tcPr><w:tcW w:w="2421" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>
-              <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>
-                <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>${intervalVal}</w:t></w:r>
-              </w:p>
-            </w:tc>
-            <w:tc>
-              <w:tcPr><w:tcW w:w="4620" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>
-              <w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="0"/></w:pPr>
-                <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>${ketVal}</w:t></w:r>
-              </w:p>
-            </w:tc>
-          </w:tr>
-        `;
-      }).join('');
-
-      const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
-            xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-  <w:body>
-    <!-- KOP SURAT -->
-    <w:tbl>
-      <w:tblPr>
-        <w:tblW w:w="10483" w:type="dxa"/>
-        <w:tblBorders>
-          <w:top w:val="none"/><w:left w:val="none"/><w:right w:val="none"/>
-          <w:insideH w:val="none"/><w:insideV w:val="none"/>
-          <w:bottom w:val="single" w:sz="8" w:space="0" w:color="000000"/>
-        </w:tblBorders>
-        <w:tblCellMar>
-          <w:top w:w="20" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/>
-          <w:left w:w="0" w:type="dxa"/><w:right w:w="60" w:type="dxa"/>
-        </w:tblCellMar>
-      </w:tblPr>
-      <w:tr>
-        <w:tc>
-          <w:tcPr><w:tcW w:w="3300" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>
-          <w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r>${logoDrawingXml}</w:r></w:p>
-        </w:tc>
-        <w:tc>
-          <w:tcPr><w:tcW w:w="7183" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>
-          <w:p><w:pPr><w:spacing w:before="0" w:after="20"/></w:pPr>
-            <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:color w:val="000000"/><w:sz w:val="44"/></w:rPr>
-              <w:t>UNIT DAKWAH DAN AL QUR'AN</w:t></w:r>
-          </w:p>
-          <w:p><w:pPr><w:spacing w:before="0" w:after="30"/></w:pPr>
-            <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:color w:val="2E74B5"/><w:sz w:val="36"/></w:rPr>
-              <w:t>SD ISLAM AL AZHAR 40 YPKS CILEGON</w:t></w:r>
-          </w:p>
-          <w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr>
-            <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:color w:val="000000"/><w:sz w:val="24"/></w:rPr>
-              <w:t>JL. KH. Yasin Beji No.51 Komp. PT. Krakatau Steel Cilegon</w:t></w:r>
-          </w:p>
-        </w:tc>
-      </w:tr>
-    </w:tbl>
-
-    <!-- IDENTITAS SISWA -->
-    <w:p><w:pPr><w:spacing w:before="300" w:after="40"/><w:tabs><w:tab w:val="left" w:pos="1360"/></w:tabs></w:pPr>
-      <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Nama</w:t><w:tab/><w:t xml:space="preserve">: ${escapeXml(map.nama)}</w:t></w:r>
-    </w:p>
-    <w:p><w:pPr><w:spacing w:before="0" w:after="40"/><w:tabs><w:tab w:val="left" w:pos="1360"/></w:tabs></w:pPr>
-      <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Kelas</w:t><w:tab/><w:t xml:space="preserve">: ${escapeXml(map.kelas)}</w:t></w:r>
-    </w:p>
-    <w:p><w:pPr><w:spacing w:before="0" w:after="260"/><w:tabs><w:tab w:val="left" w:pos="1360"/></w:tabs></w:pPr>
-      <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Semester</w:t><w:tab/><w:t xml:space="preserve">: ${escapeXml(map.semester)}</w:t></w:r>
-    </w:p>
-
-    <!-- TABEL UTAMA 4 KOLOM (#00B0F0) -->
-    <w:tbl>
-      <w:tblPr>
-        <w:tblW w:w="10483" w:type="dxa"/>
-        <w:tblBorders>
-          <w:top w:val="single" w:sz="6" w:space="0" w:color="000000"/>
-          <w:bottom w:val="single" w:sz="6" w:space="0" w:color="000000"/>
-          <w:left w:val="single" w:sz="6" w:space="0" w:color="000000"/>
-          <w:right w:val="single" w:sz="6" w:space="0" w:color="000000"/>
-          <w:insideH w:val="single" w:sz="6" w:space="0" w:color="000000"/>
-          <w:insideV w:val="single" w:sz="6" w:space="0" w:color="000000"/>
-        </w:tblBorders>
-        <w:tblCellMar>
-          <w:top w:w="90" w:type="dxa"/><w:bottom w:w="90" w:type="dxa"/>
-          <w:left w:w="110" w:type="dxa"/><w:right w:w="110" w:type="dxa"/>
-        </w:tblCellMar>
-      </w:tblPr>
-      <w:tr>
-        <w:trPr><w:trHeight w:val="612" w:hRule="atLeast"/></w:trPr>
-        <w:tc>
-          <w:tcPr><w:tcW w:w="607" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="00B0F0"/><w:vAlign w:val="center"/></w:tcPr>
-          <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>
-            <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="32"/></w:rPr><w:t>No</w:t></w:r>
-          </w:p>
-        </w:tc>
-        <w:tc>
-          <w:tcPr><w:tcW w:w="2835" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="00B0F0"/><w:vAlign w:val="center"/></w:tcPr>
-          <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>
-            <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="32"/></w:rPr><w:t>Nama Surat</w:t></w:r>
-          </w:p>
-        </w:tc>
-        <w:tc>
-          <w:tcPr><w:tcW w:w="2421" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="00B0F0"/><w:vAlign w:val="center"/></w:tcPr>
-          <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>
-            <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="32"/></w:rPr><w:t>Interval</w:t></w:r>
-          </w:p>
-        </w:tc>
-        <w:tc>
-          <w:tcPr><w:tcW w:w="4620" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="00B0F0"/><w:vAlign w:val="center"/></w:tcPr>
-          <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>
-            <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="32"/></w:rPr><w:t>Keterangan</w:t></w:r>
-          </w:p>
-        </w:tc>
-      </w:tr>
-      ${dataRowsXml}
-    </w:tbl>
-
-    <!-- KETERANGAN NILAI -->
-    <w:p><w:pPr><w:spacing w:before="280" w:after="30"/><w:tabs><w:tab w:val="left" w:pos="1360"/><w:tab w:val="left" w:pos="1660"/></w:tabs></w:pPr>
-      <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Keterangan:</w:t><w:tab/><w:t>A</w:t><w:tab/><w:t>= 90-100</w:t></w:r>
-    </w:p>
-    <w:p><w:pPr><w:spacing w:before="0" w:after="30"/><w:tabs><w:tab w:val="left" w:pos="1360"/><w:tab w:val="left" w:pos="1660"/></w:tabs></w:pPr>
-      <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:tab/><w:t>B</w:t><w:tab/><w:t>= 80-89</w:t></w:r>
-    </w:p>
-    <w:p><w:pPr><w:spacing w:before="0" w:after="30"/><w:tabs><w:tab w:val="left" w:pos="1360"/><w:tab w:val="left" w:pos="1660"/></w:tabs></w:pPr>
-      <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:tab/><w:t>C</w:t><w:tab/><w:t>= 70-79</w:t></w:r>
-    </w:p>
-    <w:p><w:pPr><w:spacing w:before="0" w:after="720"/><w:tabs><w:tab w:val="left" w:pos="1360"/><w:tab w:val="left" w:pos="1660"/></w:tabs></w:pPr>
-      <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:tab/><w:t>D</w:t><w:tab/><w:t>= 0-69</w:t></w:r>
-    </w:p>
-
-    <!-- TANDA TANGAN SEJAJAR -->
-    <w:tbl>
-      <w:tblPr>
-        <w:tblW w:w="10483" w:type="dxa"/>
-        <w:tblBorders>
-          <w:top w:val="none"/><w:bottom w:val="none"/><w:left w:val="none"/><w:right w:val="none"/>
-          <w:insideH w:val="none"/><w:insideV w:val="none"/>
-        </w:tblBorders>
-      </w:tblPr>
-      <w:tr>
-        <w:tc><w:tcPr><w:tcW w:w="6690" w:type="dxa"/></w:tcPr>
-          <w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr>
-            <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Mengetahui,</w:t></w:r>
-          </w:p>
-        </w:tc>
-        <w:tc><w:tcPr><w:tcW w:w="3793" w:type="dxa"/></w:tcPr>
-          <w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr></w:p>
-        </w:tc>
-      </w:tr>
-      <w:tr>
-        <w:tc><w:tcPr><w:tcW w:w="6690" w:type="dxa"/></w:tcPr>
-          <w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr>
-            <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Kepala Sekolah</w:t></w:r>
-          </w:p>
-        </w:tc>
-        <w:tc><w:tcPr><w:tcW w:w="3793" w:type="dxa"/></w:tcPr>
-          <w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr>
-            <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>Guru PAQ</w:t></w:r>
-          </w:p>
-        </w:tc>
-      </w:tr>
-      <w:tr>
-        <w:tc><w:tcPr><w:tcW w:w="6690" w:type="dxa"/></w:tcPr>
-          <w:p><w:pPr><w:spacing w:before="1920" w:after="0"/></w:pPr>
-            <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>${escapeXml(map.kepala_sekolah)}</w:t></w:r>
-          </w:p>
-        </w:tc>
-        <w:tc><w:tcPr><w:tcW w:w="3793" w:type="dxa"/></w:tcPr>
-          <w:p><w:pPr><w:spacing w:before="1920" w:after="0"/></w:pPr>
-            <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>${escapeXml(map.guru_paq)}</w:t></w:r>
-          </w:p>
-        </w:tc>
-      </w:tr>
-    </w:tbl>
-
-    <w:sectPr>
-      <w:pgSz w:w="11906" w:h="16838"/>
-      <w:pgMar w:top="720" w:right="720" w:bottom="850" w:left="720" w:header="720" w:footer="720" w:gutter="0"/>
-    </w:sectPr>
-  </w:body>
-</w:document>`;
-
-      zip.file('word/document.xml', documentXml);
-      return zip;
-    }
-
-    async function generateStudentDocxBlob(student) {
-      const map = buildStudentPlaceholderMap(student);
-
-      if (appState.uploadedDocxBuffer) {
-        const zip = await JSZip.loadAsync(appState.uploadedDocxBuffer);
-        const xmlFiles = Object.keys(zip.files).filter(
-          name => name.startsWith('word/') && name.endsWith('.xml')
-        );
-        for (const filename of xmlFiles) {
-          const content = await zip.file(filename).async('string');
-          const replaced = replacePlaceholdersInWordXml(content, map);
-          zip.file(filename, replaced);
-        }
-        return await zip.generateAsync({
-          type: 'blob',
-          mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-        });
-      }
-
-      const builtInZip = await buildBuiltInDocxZip(student);
-      return await builtInZip.generateAsync({
-        type: 'blob',
-        mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-      });
-    }
-
-    async function downloadBuiltInDocxTemplate() {
-      const builtInZip = await buildBuiltInDocxZip(null);
-      const blob = await builtInZip.generateAsync({
-        type: 'blob',
-        mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-      });
-      triggerDownloadBlob(blob, 'Template_Rapor_UNDAQ_KLS_3.docx');
-      showToast('Template .docx bawaan berhasil diunduh! Siap diedit atau diunggah ulang.', 'success');
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     async function exportSingleStudentWord() {
-      const current = appState.students.find(s => s.id === appState.selectedStudentId) || appState.students[0];
-      if (!current) return;
-      try {
-        const blob = await generateStudentDocxBlob(current);
-        const safeName = (current.nama || 'Siswa').trim().replace(/[^a-zA-Z0-9_-]+/g, '_');
-        triggerDownloadBlob(blob, `Rapor_UNDAQ_${safeName}.docx`);
-        showToast(`Rapor Word (.docx) untuk ${current.nama || 'siswa'} berhasil diunduh!`, 'success');
-      } catch (err) {
-        console.error(err);
-        showToast('Gagal membuat file .docx.', 'error');
-      }
+      const stu = appState.students.find(s => s.id === appState.selectedStudentId) || appState.students[0];
+      if (!stu) return;
+      const blob = await buildDocxBlobForStudent(stu);
+      const safeName = (stu.nama || 'Siswa').replace(/[^a-zA-Z0-9_\- ]/g, '').replace(/\s+/g, '_');
+      triggerDownloadBlob(blob, `Rapor_UNDAQ_${safeName}.docx`);
+      showToast(`File Word (.docx) untuk ${stu.nama || 'siswa'} berhasil diunduh!`, 'success');
     }
 
     async function exportAllStudentsZip() {
-      const validStudents = appState.students.filter(s => (s.nama || '').trim() !== '');
-      if (validStudents.length === 0) {
-        showToast('Belum ada data siswa yang diisi.', 'warning');
+      const valid = appState.students.filter(s => (s.nama || '').trim() !== '');
+      if (valid.length === 0) {
+        showToast('Belum ada nama siswa yang terisi.', 'warning');
         return;
       }
-
       const btn = document.getElementById('btn-export-zip');
       const prevHtml = btn.innerHTML;
       btn.disabled = true;
-      btn.innerHTML = `<span class="animate-spin inline-block w-4 h-4 border-2 border-olive-700 border-t-transparent rounded-full"></span><span>Membuat ${validStudents.length} Rapor...</span>`;
-
+      btn.textContent = 'Mengemas ZIP...';
       try {
-        const masterZip = new JSZip();
-        const usedNames = {};
-
-        for (let i = 0; i < validStudents.length; i++) {
-          const st = validStudents[i];
-          const docxBlob = await generateStudentDocxBlob(st);
-          let safeName = st.nama.trim().replace(/[^a-zA-Z0-9_-]+/g, '_');
-          if (usedNames[safeName]) {
-            usedNames[safeName]++;
-            safeName = `${safeName}_${usedNames[safeName]}`;
-          } else {
-            usedNames[safeName] = 1;
-          }
-          const prefix = String(i + 1).padStart(3, '0');
-          masterZip.file(`${prefix}_Rapor_UNDAQ_${safeName}.docx`, docxBlob);
+        const zip = new JSZip();
+        for (let i = 0; i < valid.length; i++) {
+          const st = valid[i];
+          const blob = await buildDocxBlobForStudent(st);
+          const safeName = st.nama.replace(/[^a-zA-Z0-9_\- ]/g, '').replace(/\s+/g, '_');
+          zip.file(`${String(i + 1).padStart(2, '0')}_Rapor_${safeName}.docx`, blob);
         }
-
-        const zipBlob = await masterZip.generateAsync({ type: 'blob' });
-        const kelasSlug = (appState.meta.kelas || 'Kelas_3').replace(/[^a-zA-Z0-9_-]+/g, '_');
-        triggerDownloadBlob(zipBlob, `Rapor_UNDAQ_${kelasSlug}_${validStudents.length}_Siswa.zip`);
-        showToast(`Berhasil mengunduh ${validStudents.length} file .docx dalam 1 paket ZIP!`, 'success');
-      } catch (err) {
-        console.error(err);
-        showToast('Gagal membuat paket ZIP rapor.', 'error');
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        const safeKelas = (appState.meta.kelas || 'Kelas_3').replace(/[^a-zA-Z0-9_\-]/g, '_');
+        triggerDownloadBlob(zipBlob, `Rapor_Massal_UNDAQ_${safeKelas}.zip`);
+        showToast(`ZIP berisi ${valid.length} file .docx berhasil diunduh!`, 'success');
       } finally {
         btn.disabled = false;
         btn.innerHTML = prevHtml;
       }
     }
 
-    // =========================================================================
-    // 9B. EKSPOR PDF PRESISI 1 HALAMAN A4 PENUH (100% IDENTIK PRATINJAU LAYAR)
-    // =========================================================================
-    async function renderStudentsToExactA4Pdf(studentList, outputFilename) {
-      if (!window.html2canvas || !window.jspdf) {
-        showToast('Pustaka PDF sedang dimuat, silakan coba beberapa detik lagi.', 'warning');
-        return;
-      }
-
-      const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: 'a4',
-        compress: true
-      });
-
-      // Buat wadah tersembunyi di luar layar dengan ukuran persis 210mm x 297mm tanpa bayangan/border
-      const sandbox = document.createElement('div');
-      sandbox.style.position = 'fixed';
-      sandbox.style.left = '-9999px';
-      sandbox.style.top = '0';
-      sandbox.style.width = '210mm';
-      sandbox.style.background = '#ffffff';
-      sandbox.style.zIndex = '-1';
-      document.body.appendChild(sandbox);
-
+    async function downloadBuiltInDocxTemplate() {
+      const samplePlaceholderStu = {
+        nama: '{nama}',
+        scores: {}
+      };
+      const prevMeta = { ...appState.meta };
+      appState.meta.kelas = '{kelas}';
+      appState.meta.semester = '{semester}';
       try {
-        for (let i = 0; i < studentList.length; i++) {
-          const st = studentList[i];
-          sandbox.innerHTML = renderSingleA4SheetHtml(st);
-          const sheetEl = sandbox.querySelector('.a4-document');
-          if (!sheetEl) continue;
-
-          // Hilangkan box-shadow & border tepi agar PDF putih bersih seperti kertas cetak
-          sheetEl.style.boxShadow = 'none';
-          sheetEl.style.border = 'none';
-          sheetEl.style.margin = '0';
-
-          const canvas = await window.html2canvas(sheetEl, {
-            scale: 2,
-            useCORS: true,
-            backgroundColor: '#ffffff',
-            logging: false
-          });
-
-          const imgData = canvas.toDataURL('image/jpeg', 0.96);
-          if (i > 0) {
-            pdf.addPage('a4', 'portrait');
-          }
-          // Kunci tepat 210mm x 297mm penuh satu halaman A4
-          pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
-        }
-
-        pdf.save(outputFilename);
+        const blob = await buildDocxBlobForStudent(samplePlaceholderStu);
+        triggerDownloadBlob(blob, 'Template_Rapor_UNDAQ_Siap_Isi.docx');
+        showToast('Template .docx bawaan berhasil diunduh!', 'success');
       } finally {
-        document.body.removeChild(sandbox);
+        appState.meta = prevMeta;
       }
     }
 
-    async function exportSingleStudentPdf() {
-      const current = appState.students.find(s => s.id === appState.selectedStudentId) || appState.students[0];
-      if (!current) return;
-
-      const btn = document.getElementById('btn-export-pdf-single');
-      const prevHtml = btn.innerHTML;
-      btn.disabled = true;
-      btn.innerHTML = `<span class="animate-spin inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full"></span><span>Membuat PDF...</span>`;
-
-      try {
-        const safeName = (current.nama || 'Siswa').trim().replace(/[^a-zA-Z0-9_-]+/g, '_');
-        await renderStudentsToExactA4Pdf([current], `Rapor_UNDAQ_${safeName}.pdf`);
-        showToast(`PDF rapor ${current.nama || 'siswa'} berhasil diunduh (1 halaman A4 presisi)!`, 'success');
-      } catch (err) {
-        console.error(err);
-        showToast('Gagal membuat file PDF.', 'error');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = prevHtml;
-      }
-    }
-
-    async function exportAllStudentsPdf() {
-      const validStudents = appState.students.filter(s => (s.nama || '').trim() !== '');
-      if (validStudents.length === 0) {
-        showToast('Belum ada data siswa yang diisi.', 'warning');
-        return;
-      }
-
-      const btn = document.getElementById('btn-export-pdf-all');
-      const prevHtml = btn.innerHTML;
-      btn.disabled = true;
-      btn.innerHTML = `<span class="animate-spin inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full"></span><span>Merender ${validStudents.length} Halaman PDF...</span>`;
-
-      try {
-        const kelasSlug = (appState.meta.kelas || 'Kelas_3').replace(/[^a-zA-Z0-9_-]+/g, '_');
-        await renderStudentsToExactA4Pdf(validStudents, `Rapor_UNDAQ_${kelasSlug}_${validStudents.length}_Siswa.pdf`);
-        showToast(`PDF gabungan ${validStudents.length} halaman A4 berhasil diunduh! Tata letak 100% presisi.`, 'success');
-      } catch (err) {
-        console.error(err);
-        showToast('Gagal membuat PDF gabungan.', 'error');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = prevHtml;
-      }
-    }
-
-    // Unduh Gabungan 1 File Word (.doc) untuk semua siswa (siap cetak massal)
-    async function exportMergedWordDoc() {
-      const validStudents = appState.students.filter(s => (s.nama || '').trim() !== '');
-      if (validStudents.length === 0) {
-        showToast('Belum ada data siswa yang diisi.', 'warning');
-        return;
-      }
-      const logoPng = await renderUndaqLogoToPngDataUrl();
-
-      const pagesHtml = validStudents.map((st, idx) => {
-        const rowsHtml = appState.suratList.map((surat, sIdx) => {
-          const sc = st.scores ? st.scores[surat.key] : null;
-          return `
-            <tr>
-              <td style="border:1px solid #000000;padding:6px;text-align:center;vertical-align:top;">${sIdx + 1}</td>
-              <td style="border:1px solid #000000;padding:6px 8px;text-align:left;vertical-align:top;">${escapeHtml(surat.nama)}</td>
-              <td style="border:1px solid #000000;padding:6px;text-align:center;vertical-align:top;">${escapeHtml(formatIntervalText(sc))}</td>
-              <td style="border:1px solid #000000;padding:6px 8px;text-align:left;vertical-align:top;">${escapeHtml(formatDescriptionText(sc, surat.nama))}</td>
-            </tr>
-          `;
-        }).join('');
-
-        const pageBreak = idx < validStudents.length - 1 ? '<br clear="all" style="page-break-before:always" />' : '';
-        return `
-          <div style="font-family:'Times New Roman',serif;color:#000000;">
-            <table style="width:100%;border-collapse:collapse;border-bottom:1pt solid #000000;margin-bottom:14pt;">
-              <tr>
-                <td style="width:32%;vertical-align:middle;padding-bottom:6pt;">
-                  ${logoPng ? `<img src="${logoPng}" width="210" height="57" />` : '<strong>UNDAQ</strong>'}
-                </td>
-                <td style="width:68%;vertical-align:middle;padding-bottom:6pt;">
-                  <div style="font-size:20pt;font-weight:bold;color:#000000;">UNIT DAKWAH DAN AL QUR'AN</div>
-                  <div style="font-size:16.5pt;font-weight:bold;color:#2E74B5;">SD ISLAM AL AZHAR 40 YPKS CILEGON</div>
-                  <div style="font-size:11.5pt;color:#000000;">JL. KH. Yasin Beji No.51 Komp. PT. Krakatau Steel Cilegon</div>
-                </td>
-              </tr>
-            </table>
-
-            <table style="border-collapse:collapse;font-size:12pt;margin-bottom:12pt;">
-              <tr><td style="width:85pt;padding:2pt 0;">Nama</td><td>: ${escapeHtml(st.nama)}</td></tr>
-              <tr><td style="padding:2pt 0;">Kelas</td><td>: ${escapeHtml(appState.meta.kelas)}</td></tr>
-              <tr><td style="padding:2pt 0;">Semester</td><td>: ${escapeHtml(appState.meta.semester)}</td></tr>
-            </table>
-
-            <table style="width:100%;border-collapse:collapse;font-size:12pt;">
-              <thead>
-                <tr>
-                  <th style="width:6%;border:1px solid #000000;background:#00B0F0;font-size:15pt;font-weight:bold;padding:7pt 4pt;text-align:center;">No</th>
-                  <th style="width:27%;border:1px solid #000000;background:#00B0F0;font-size:15pt;font-weight:bold;padding:7pt 6pt;text-align:center;">Nama Surat</th>
-                  <th style="width:23%;border:1px solid #000000;background:#00B0F0;font-size:15pt;font-weight:bold;padding:7pt 6pt;text-align:center;">Interval</th>
-                  <th style="width:44%;border:1px solid #000000;background:#00B0F0;font-size:15pt;font-weight:bold;padding:7pt 6pt;text-align:center;">Keterangan</th>
-                </tr>
-              </thead>
-              <tbody>${rowsHtml}</tbody>
-            </table>
-
-            <table style="border-collapse:collapse;font-size:12pt;margin-top:14pt;margin-bottom:36pt;">
-              <tr><td style="width:85pt;">Keterangan:</td><td style="width:22pt;">A</td><td>= 90-100</td></tr>
-              <tr><td></td><td>B</td><td>= 80-89</td></tr>
-              <tr><td></td><td>C</td><td>= 70-79</td></tr>
-              <tr><td></td><td>D</td><td>= 0-69</td></tr>
-            </table>
-
-            <table style="width:100%;border-collapse:collapse;font-size:12pt;">
-              <tr>
-                <td style="width:55%;padding-left:20pt;vertical-align:top;">
-                  Mengetahui,<br/>Kepala Sekolah<br/><br/><br/><br/><br/><br/>
-                  ${escapeHtml(appState.meta.kepsek)}
-                </td>
-                <td style="width:45%;padding-left:25pt;vertical-align:top;">
-                  &nbsp;<br/>Guru PAQ<br/><br/><br/><br/><br/><br/>
-                  ${escapeHtml(appState.meta.guru)}
-                </td>
-              </tr>
-            </table>
-          </div>
-          ${pageBreak}
-        `;
-      }).join('');
-
-      const docWrapper = `
-        <html xmlns:o="urn:schemas-microsoft-com:office:office"
-              xmlns:w="urn:schemas-microsoft-com:office:word"
-              xmlns="http://www.w3.org/TR/REC-html40">
-        <head>
-          <meta charset="utf-8" />
-          <title>Rapor UNDAQ Gabungan</title>
-          <style>
-            @page { size: 21cm 29.7cm; margin: 1.27cm 1.27cm 1.5cm 1.27cm; }
-            body { font-family: 'Times New Roman', serif; }
-          </style>
-        </head>
-        <body>${pagesHtml}</body>
-        </html>
-      `;
-
-      const blob = new Blob(['\ufeff', docWrapper], { type: 'application/msword' });
-      triggerDownloadBlob(blob, `Rapor_UNDAQ_Gabungan_${validStudents.length}_Siswa.doc`);
-      showToast(`File gabungan ${validStudents.length} rapor siap cetak berhasil diunduh!`, 'success');
-    }
-
-    // Salin Teks Rapor ke Clipboard
     function copyReportPlainText() {
       const targetStudents = appState.viewMode === 'all'
-        ? appState.students
+        ? appState.students.filter(s => (s.nama || '').trim() !== '')
         : [appState.students.find(s => s.id === appState.selectedStudentId) || appState.students[0]].filter(Boolean);
 
-      if (targetStudents.length === 0) return;
-
-      const blocks = targetStudents.map(st => {
+      const textOutput = targetStudents.map(stu => {
         const lines = [
-          `UNIT DAKWAH DAN AL QUR'AN`,
-          `SD ISLAM AL AZHAR 40 YPKS CILEGON`,
-          `JL. KH. Yasin Beji No.51 Komp. PT. Krakatau Steel Cilegon`,
-          `------------------------------------------------------------`,
-          `Nama     : ${st.nama || '-'}`,
+          `UNIT DAKWAH DAN AL QUR'AN — SD ISLAM AL AZHAR 40 YPKS CILEGON`,
+          `Nama     : ${stu.nama || '-'}`,
           `Kelas    : ${appState.meta.kelas || '-'}`,
           `Semester : ${appState.meta.semester || '-'}`,
-          ``
+          `----------------------------------------`
         ];
-        appState.suratList.forEach((surat, i) => {
-          const sc = st.scores ? st.scores[surat.key] : null;
-          lines.push(`${i + 1}. ${surat.nama} | Interval: ${formatIntervalText(sc) || '-'} | Keterangan: ${formatDescriptionText(sc, surat.nama) || '-'}`);
+        appState.suratList.forEach((s, idx) => {
+          const ev = evaluateSurahGrade(stu.scores ? stu.scores[s.key] : null, s.nama);
+          lines.push(`${idx + 1}. ${s.nama} | ${ev.interval || '-'} | ${ev.keterangan || '-'}`);
         });
-        lines.push(``);
-        lines.push(`Keterangan: A = 90-100 | B = 80-89 | C = 70-79 | D = 0-69`);
-        lines.push(`Kepala Sekolah: ${appState.meta.kepsek} | Guru PAQ: ${appState.meta.guru}`);
         return lines.join('\n');
-      });
+      }).join('\n\n========================================\n\n');
 
       const ta = document.createElement('textarea');
-      ta.value = blocks.join('\n\n============================================================\n\n');
+      ta.value = textOutput;
       document.body.appendChild(ta);
       ta.select();
       document.execCommand('copy');
       document.body.removeChild(ta);
-
       showToast(`Teks rapor (${targetStudents.length} siswa) berhasil disalin!`, 'success');
+    }
+
+    // =========================================================================
+    // 9C. SARAN & LAPORAN KENDALA PENGGUNA VIA EMAIL
+    // =========================================================================
+    function toggleFeedbackEmailSetting() {
+      document.getElementById('feedback-email-setting').classList.toggle('hidden');
+    }
+
+    function updateFeedbackEmailDisplay() {
+      const displayEl = document.getElementById('display-target-email');
+      if (!displayEl) return;
+      displayEl.textContent = appState.feedbackTargetEmail || DEFAULT_FEEDBACK_EMAIL;
+    }
+
+    function saveFeedbackTargetEmail(val) {
+      appState.feedbackTargetEmail = (val || '').trim() || DEFAULT_FEEDBACK_EMAIL;
+      try {
+        localStorage.setItem(FEEDBACK_EMAIL_STORAGE, appState.feedbackTargetEmail);
+      } catch (e) { /* abaikan */ }
+      updateFeedbackEmailDisplay();
+    }
+
+    function loadFeedbackTargetEmail() {
+      try {
+        const saved = localStorage.getItem(FEEDBACK_EMAIL_STORAGE);
+        appState.feedbackTargetEmail = (saved && saved.trim()) ? saved.trim() : DEFAULT_FEEDBACK_EMAIL;
+        const inp = document.getElementById('feedback-target-email');
+        if (inp) inp.value = appState.feedbackTargetEmail;
+        updateFeedbackEmailDisplay();
+      } catch (e) {
+        appState.feedbackTargetEmail = DEFAULT_FEEDBACK_EMAIL;
+        updateFeedbackEmailDisplay();
+      }
+    }
+
+    function sendFeedbackViaEmail() {
+      const targetEmail = (appState.feedbackTargetEmail || DEFAULT_FEEDBACK_EMAIL).trim();
+      const senderName = (document.getElementById('feedback-sender-name').value || '').trim() || 'Pengguna Web Rapor UNDAQ';
+      const category = document.getElementById('feedback-category').value;
+      const message = (document.getElementById('feedback-message').value || '').trim();
+
+      if (!message) {
+        showToast('Silakan tuliskan isi pesan atau laporan kendala terlebih dahulu.', 'warning');
+        document.getElementById('feedback-message').focus();
+        return;
+      }
+
+      if (!targetEmail) {
+        document.getElementById('feedback-email-setting').classList.remove('hidden');
+        document.getElementById('feedback-target-email').focus();
+        showToast('Masukkan dulu alamat email tujuan Anda di kolom pengaturan email.', 'info');
+        return;
+      }
+
+      const subject = `[${category}] Generator Rapor UNDAQ — dari ${senderName}`;
+      const bodyLines = [
+        `Assalamu'alaikum / Halo Dwi Nuraeni Muzizatun Nisa,`,
+        ``,
+        `Berikut masukan / laporan dari pengguna aplikasi Generator Rapor UNDAQ:`,
+        `Nama Pengirim : ${senderName}`,
+        `Kategori      : ${category}`,
+        `Kelas Aktif   : ${appState.meta.kelas || '-'}`,
+        ``,
+        `Isi Pesan:`,
+        message,
+        ``,
+        `--- Dikirim dari Aplikasi Generator Rapor UNDAQ ---`
+      ];
+
+      const mailtoUrl = `mailto:${encodeURIComponent(targetEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
+      window.location.href = mailtoUrl;
+      showToast('Membuka aplikasi Email Anda dengan pesan yang sudah siap kirim!', 'success');
     }
 
     // =========================================================================
@@ -2304,6 +2057,7 @@ Kembalikan JSON array berisi objek dengan properti:
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       loadGeminiKey();
+      loadFeedbackTargetEmail();
       loadStateFromStorage();
       syncMetaToInputs();
       renderRubricAndSuratEditors();
